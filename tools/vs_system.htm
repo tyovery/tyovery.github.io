@@ -96,6 +96,13 @@
             min-height: 200px;
         }
         .option-card:hover { transform: scale(1.05); background: #edf2f7; box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
+        .option-title mark.keyword-highlight,
+        .ranking-item .item-name mark.keyword-highlight {
+            background: #ffe066;
+            color: inherit;
+            padding: 0 1px;
+            border-radius: 2px;
+        }
         .option-title {
             font-size: 1.5em;
             font-weight: bold;
@@ -249,6 +256,16 @@
             display: flex; justify-content: space-between; align-items: center;
         }
         .list-item.editing { background: #e6fffa; border: 2px solid var(--info); }
+        .list-item.new-game-highlight {
+			outline: 3px solid #ffffff;
+			outline-offset: -3px; animation: new-game-highlight 2.5s linear forwards;
+		}
+        @keyframes new-game-highlight {
+            0% { background: #ffffff; outline-color: #ffffff; }
+            30% { background: #eafbf0; outline-color: #3be36d; }
+            70% { background: #eafbf0; outline-color: #3be36d; }
+            100% { background: #ffffff; outline-color: #ffffff; }
+        }
         .list-item.frozen { border: 2px solid var(--frozen); }
         .item-info { flex: 1; display: flex; gap: 15px; align-items: center; }
         .item-name , .item-name-container , .item-link-container {
@@ -409,6 +426,27 @@
         .slider-score-change.zero { color: var(--gray); }
         @keyframes scoreFloatLeft { 0% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(-50px); } }
         @keyframes scoreFloatRight { 0% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(50px); } }
+
+		/* 排序狀態提示燈 */
+		.sort-status-dot {
+			width: 10px;
+			height: 10px;
+			border-radius: 50%;
+			background: #cbd5e0;                 /* 灰：待機（idle / 未設定） */
+			display: inline-block;
+			flex-shrink: 0;
+			// transition: background 0.25s, box-shadow 0.25s;
+			box-shadow: 0 0 0 1px rgba(0,0,0,0.08) inset;
+		}
+		.sort-status-dot[data-status="pending"] {
+			background: var(--danger);           /* 紅：排行榜重載中 */
+			box-shadow: 0 0 6px rgba(245, 101, 101, 0.7);
+		}
+		.sort-status-dot[data-status="done"] {
+			background: var(--success);          /* 綠：已更新 */
+			box-shadow: 0 0 6px rgba(72, 187, 120, 0.7);
+		}
+		
         .mood-logic-select {
             padding: 5px 10px;
             border: 2px solid #e2e8f0;
@@ -439,6 +477,17 @@
             border: 1px solid #e2e8f0;
         }
         .score-chart { width: 100%; height: 300px; }
+        .expanded-charts { display: flex; gap: 12px; }
+        .expanded-chart-half { flex: 1 1 0; min-width: 0; }
+        .expanded-chart-title { text-align: center; font-weight: bold; font-size: 14px; color: #4a5568; margin-bottom: 6px; }
+        .expanded-chart-canvas-wrap { position: relative; height: 280px; }
+        .expanded-chart-canvas-wrap canvas { width: 100%; height: 100%; }
+        @media (max-width: 600px) {
+            .score-chart-container { padding: 8px; }
+            .expanded-charts { gap: 6px; }
+            .expanded-chart-title { font-size: 12px; }
+            .expanded-chart-canvas-wrap { height: 220px; }
+        }
         .ranking-item { cursor: pointer; transition: all 0.3s; }
         .ranking-item:hover { background: #edf2f7 !important; }
         .ranking-item.expanded { background: #f0fff4 !important; border: 2px solid var(--success); }
@@ -548,6 +597,11 @@
         }
         .chart-modal-content h3 { text-align: center; margin-bottom: 20px; color: var(--primary); }
         .chart-modal-canvas { width: 100%; height: 500px; }
+        .export-stats-wrap { position: relative; display: inline-block; width: fit-content; max-width: 300px; align-self: center; }
+        #exportStatsBtn { width: 100%; }
+        .backup-reminder-dot { position: absolute; top: -9px; right: -9px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; border: 2px solid white; box-sizing: border-box; pointer-events: auto; z-index: 2; color: white; font-size: 11px; font-weight: bold; line-height: 1; align-items: center; justify-content: center; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,0.25); }
+        .backup-reminder-dot.orange { background: #ed8936; }
+        .backup-reminder-dot.red { background: #e53e3e; }
 
         /* 排名動畫 */
         .ranking-animation-modal {
@@ -691,16 +745,20 @@
             border: none;
             background: var(--success);
             color: white;
-            font-size: 1em;
+            font-size: 14px;
+            padding: 0;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
             box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-            transition: all 0.3s;
+            transition: transform 0.3s, box-shadow 0.3s;
         }
         .float-btn:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0,0,0,0.3); }
-        .float-btn.scroll-to-separator { background: var(--danger); font-size: 0.1em; font-weight: bold; }
+        /* 浮動掣（紅色分隔線＋綠色箭嘴）：字體大細由 fitFloatButtonText() 按實際渲染闊高自動調整，
+           唔再分桌面/電話寫死，任何機都放到盡量大但唔出圓圈 */
+        .float-btn.scroll-to-separator { background: var(--danger); font-weight: bold; }
+        .float-btn-label { display: inline-block; white-space: nowrap; line-height: 1; pointer-events: none; }
 
         /* 圖片放大模態框樣式 */
         .image-modal {
@@ -805,7 +863,6 @@
                 line-height: 1.4 !important;
             }
             .float-buttons { right: auto; left: 10px; }
-            .float-btn.scroll-to-separator { background: var(--danger); font-size: 1em; font-weight: bold; }
             #gameSettings { flex-wrap: wrap !important; gap: 10px !important; }
             #annualHotModal .chart-modal-content { max-width: 95vw; padding: 15px; }
             #annualHotTable th, #annualHotTable td { padding: 8px; font-size: 14px; }
@@ -835,6 +892,14 @@
                 border-radius: 15px;
                 min-height: 44px;
             }
+			#sortByWrapper {
+				width: 100%;
+				margin-top: 5px;
+			}
+			#sortByWrapper > #sortBy {
+				flex: 1;
+				width: auto;
+			}
             #voting .card { padding: 15px; }
             .game-settings-row { flex-direction: column; align-items: stretch; gap: 10px; }
             #gameSettings { flex-direction: column; align-items: stretch; gap: 15px; }
@@ -949,6 +1014,188 @@
             .stat-card { padding: 10px; min-height: 70px; }
             .stat-value { font-size: 1.5em; }
         }
+
+        /* ============================================================
+           手機版介面（bak376）：全部規則只在 768px 或以下生效，
+           闊屏版（769px 以上）完全不受影響。只改 CSS，不改程式邏輯。
+           ============================================================ */
+        @media (max-width: 768px) {
+            /* ---- 基本排版 ---- */
+            html, body { overflow-x: visible; }
+            .container { padding: 10px; max-width: 100%; overflow-x: visible; }
+            .card { padding: 16px; border-radius: 16px; overflow-x: visible; }
+            img, video, iframe, canvas { max-width: 100%; }
+            .header h1 { font-size: 1.7em; margin-bottom: 8px; }
+
+            /* 導覽列：貼頂常駐、三個掣平均分闊，捲動時唔會半隱藏 */
+            .nav-buttons {
+                top: 0; width: 100%; gap: 8px; margin-bottom: 12px;
+                padding: 6px; flex-wrap: nowrap;
+                background: linear-gradient(134deg, var(--primary), var(--secondary));
+                border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+            }
+            .nav-buttons .btn { flex: 1 1 0; padding: 10px 4px; white-space: nowrap; }
+            .btn { min-height: 44px; }
+            .btn:hover, .option-card:hover, .stat-card:hover,
+            .mood-btn:hover, .mood-filter-btn:hover,
+            .edit-mood-btn:hover, .item-mood-btn:hover { transform: none; }
+            .option-card:hover { box-shadow: none; }
+
+            /* 輸入欄字體 16px，避免手機瀏覽器自動放大畫面 */
+            input, select, textarea,
+            .form-control, .mood-logic-select, #pageSize { font-size: 16px; }
+            select, input[type="text"], input[type="number"], textarea { min-height: 44px; }
+            .form-control { max-width: 100%; }
+
+            .flex-center { flex-wrap: wrap; }
+            .float-buttons { left: 10px; right: auto; bottom: calc(14px + env(safe-area-inset-bottom)); }
+            .float-btn { width: 42px; height: 42px; font-size: 16px; }
+
+            /* ---- 投票頁 ---- */
+            .game-settings-row { flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 18px; }
+            .game-settings-row .form-group { width: 100%; min-width: 0; }
+            #gameSettings { flex-direction: column; align-items: stretch; gap: 12px; width: 100%; }
+            #gameSelect, #extractMode { width: 100% !important; display: block; }
+            .voting-mood-filter-container { width: 100%; }
+            .voting-keyword-filter { width: 100%; }
+            #keywordFilter { width: 100% !important; }
+            #itemCount { width: 120px; }
+            .mood-buttons { gap: 6px; }
+            .mood-buttons .mood-btn { width: 38px !important; height: 38px !important; min-height: 38px !important; }
+            .option-card { padding: 14px; }
+            .vote-controls-container { max-width: 100%; flex-wrap: wrap; }
+            .lock-btn-container { margin: 0 !important; }
+            .vote-slider-container { width: 100%; max-width: 100%; }
+            .lock-btn, .freeze-btn, .jump-btn { width: 46px; height: 46px; }
+            .platform-filter-btn { width: 46px; height: 46px; }
+
+            /* ---- 設定頁：遊戲列表 ---- */
+            /* 遊戲名獨佔一行，按鈕喺下面成行平均分，唔再擠壓遊戲名 */
+            #gamesList .list-item {
+                flex-direction: column; align-items: stretch; gap: 10px; padding: 14px;
+            }
+            #gamesList .list-item > div:first-child { min-width: 0; overflow-wrap: break-word; }
+            #gamesList .list-item > div:last-child { flex-wrap: wrap; }
+            #gamesList .list-item > div:last-child .btn {
+                flex: 1 1 auto; padding: 10px 8px; white-space: nowrap;
+            }
+            /* 自訂排序（六個掣）：上移、下移造闊佔上行平分，
+               改名、管理項目、複製、刪除喺下行四掣平分，刪除唔再獨佔全闊 */
+            #gamesList .list-item > div:last-child:has(> .btn:nth-child(6)) .btn:nth-child(-n+2) {
+                flex: 1 1 calc(50% - 5px); min-width: 0;
+            }
+            #gamesList .list-item > div:last-child:has(> .btn:nth-child(6)) .btn:nth-child(n+3) {
+                flex: 1 1 calc(25% - 7.5px); min-width: 0; padding: 10px 2px;
+            }
+            #gamesList .list-item input.form-control { width: 100%; margin-bottom: 6px; }
+
+            /* ---- 設定頁：項目管理 ---- */
+            #itemsManagement > div:has(> #itemsListTitle) {
+                flex-direction: column; align-items: stretch; gap: 10px;
+            }
+            #itemsListTitle { overflow-wrap: break-word; }
+            .filter-controls { flex-wrap: wrap; width: 100%; }
+            .filter-controls .toggle-btn, .filter-controls .toggle-btn-frozen {
+                min-height: 44px; flex: 1 1 auto; white-space: nowrap;
+            }
+            .mood-filter-container { flex-wrap: wrap; }
+            .mood-filter-buttons { flex-wrap: wrap; }
+            #settingsMoodFilter { width: 100%; }
+            .filter-controls .voting-keyword-filter { flex: 1 1 180px; width: auto; }
+            #itemFilter { width: 100% !important; }
+            #pageSize { min-height: 44px; padding: 6px; }
+
+            .pagination { flex-wrap: wrap; margin: 10px 0; }
+            .pagination .btn {
+                flex: 1 1 auto; padding: 10px 6px; white-space: nowrap;
+                margin-left: 0 !important;
+            }
+            .pagination span { flex: 1 1 100%; text-align: center; order: -1; }
+
+            /* 項目行：預覽圖全闊、資料喺下、按鈕兩行平均分 */
+            #itemsList .list-item {
+                flex-direction: column; align-items: stretch; gap: 10px; padding: 14px;
+            }
+            #itemsList .item-info { flex-direction: column; align-items: stretch; gap: 10px; width: 100%; }
+            #itemsList .item-preview { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+            #itemsList .list-item > div:last-child { flex-wrap: wrap; }
+            #itemsList .list-item > div:last-child .btn {
+                flex: 1 1 30%; padding: 10px 6px; white-space: nowrap;
+            }
+            .item-checkbox { width: 22px; height: 22px; }
+            .item-checkbox-container {
+                top: 8px; right: 8px; background: rgba(255,255,255,0.9);
+                border-radius: 6px; padding: 3px; line-height: 0;
+            }
+            .items-management-header { flex-direction: column; align-items: stretch; gap: 10px; }
+            .form-row { flex-direction: column; align-items: stretch; }
+
+            /* ---- 統計頁 ---- */
+            #stats .flex-center .btn { max-width: 100%; }
+            #statsGameSelect { width: 100% !important; display: block; }
+            .export-stats-wrap { width: 100%; max-width: 100%; }
+            .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .stat-card { padding: 14px 8px; overflow-wrap: break-word; }
+            .stat-value { font-size: 1.7em; }
+            .grid .stat-card { height: auto; min-height: 110px; }
+
+            /* 排行榜工具列：標題、按鈕、心情篩選、搜尋、排序逐行排 */
+            #statsContent div:has(> #rankingTitle) {
+                flex-direction: column; align-items: stretch; gap: 10px;
+            }
+            #statsContent div:has(> #rankingTitle) > div {
+                flex-wrap: wrap; width: 100%;
+            }
+            .chart-controls { width: 100%; margin-right: 0; }
+            .chart-controls .btn { flex: 1 1 0; white-space: nowrap; }
+            #statsMoodFilter { width: 100%; }
+            #statsContent .voting-keyword-filter { flex: 1 1 180px; width: auto; }
+            #rankingSearch { width: 100% !important; }
+            #sortByWrapper { width: 100%; margin-top: 0; }
+            #sortByWrapper > #sortBy { flex: 1; width: auto !important; }
+            .list-item.ranking-item { padding: 12px; }
+            .expanded-charts { flex-direction: column; }
+            .expanded-chart-canvas-wrap { height: 240px; }
+            .score-chart { height: 240px; }
+
+            /* ---- 彈出框 ---- */
+            .chart-modal-content, .ranking-animation-content {
+                width: calc(100% - 24px); max-width: calc(100% - 24px);
+                padding: 16px; max-height: 92dvh;
+            }
+            .chart-modal-canvas { height: 320px; }
+            #annualHotTable th, #annualHotTable td { padding: 6px 4px; font-size: 12px; }
+            .ranking-animation-controls { flex-wrap: wrap; gap: 8px; }
+            .ranking-animation-controls .btn { flex: 1 1 30%; padding: 10px 4px; white-space: nowrap; }
+            .slider-container { flex-direction: column; align-items: stretch; gap: 6px; }
+            .slider-container label { min-width: 0; }
+            .slider-container input[type="range"] { width: 100%; }
+            #importPreviewModal .chart-modal-content > div:last-child { flex-wrap: wrap; }
+            #importPreviewModal .btn { flex: 1 1 auto; }
+            #contextMenu { max-width: calc(100vw - 16px); max-height: 92dvh; overflow-y: auto; }
+            #contextMenu .btn { min-height: 44px; white-space: normal; }
+        }
+
+        /* 手機直向：對決兩張卡上下排（沿用原有設計，收緊間距） */
+        @media (max-width: 768px) and (orientation: portrait) {
+            .vs-container { gap: 8px; margin-bottom: 12px; }
+            .vs-text { font-size: 1.6em; margin: 2px 0; }
+            .flex-center { flex-direction: column; align-items: center; gap: 10px; }
+            .flex-center .btn { width: 100%; max-width: 340px; }
+            #stats .flex-center label { align-self: flex-start; }
+            .vote-slider { height: 56px; }
+            .vote-slider::-webkit-slider-thumb { width: 46px; height: 46px; }
+        }
+
+        /* 手機橫向：高度有限，收緊標題同卡片間距，對決維持左右排 */
+        @media (max-width: 768px) and (orientation: landscape) {
+            .header h1 { font-size: 1.3em; margin-bottom: 4px; }
+            .card { padding: 12px; }
+            .vs-container { gap: 10px; }
+            .option-title { font-size: 1.1em; margin-bottom: 8px; }
+            .option-card { min-height: auto; padding: 10px; }
+            .grid { grid-template-columns: repeat(3, 1fr); }
+        }
     </style>
 </head>
 <body>
@@ -986,13 +1233,10 @@
                                 <option value="monthlyHot">趨勢最高</option>
                                 <option value="highestTrend">升率最高</option>
                                 <option value="leastVolatility">波動最小</option>
-                                <option value="lowestTrend">降率最高</option>
                                 <option value="uniform">均勻隨機</option>
                                 <option value="middle">名次中段</option>
-                                <option value="weakest">名次最低</option>
                                 <option value="highestWinRate">勝率最高</option>
                                 <option value="middleWinRate">勝率中段</option>
-                                <option value="lowestWinRate">勝率最低</option>
                                 <option value="nearAverage">近平均分</option>
                                 <option value="leastVoted">最少票次</option>
                                 <option value="maxError">最大誤差</option>
@@ -1017,7 +1261,7 @@
                         </div>
                         <div class="form-group">
                             <label for="itemCount">參賽項目數：</label>
-                            <input type="number" id="itemCount" min="4" value="0" class="form-control" style="width: 120px; display: inline-block;">
+                            <input type="number" id="itemCount" value="0" class="form-control" style="width: 120px; display: inline-block;">
                             <button class="btn btn-danger" onclick="setMaxItems()" style="margin-left: 5px;">全部</button>
                         </div>
                         <div class="form-group">
@@ -1052,7 +1296,7 @@
                                 <div><span id="currentExtractMode">(?)</span> 模式</div>
                                 <div>抽選池 <span id="currentPoolSize">0</span> 項</div>
                                 <div>已投 <span id="currentVoteCount">0</span> 次</div>
-								<div><span id="elapsedTime">00:00 + 00:00</span></div>
+								<div><span id="elapsedTime">00:00+00:00</span></div>
                             </div>
                             <button id="toggleStatsButton" class="btn btn-info" onclick="toggleStats()" title="顯示/隱藏項目資訊">👁️</button>
                         </div>
@@ -1068,9 +1312,9 @@
                     <div class="vote-controls-container" style="display: flex; align-items: center; justify-content: center; max-width: 700px; margin: 30px auto; position: relative;">
                         <div class="lock-btn-container" style="margin-right: 70px;">
                             <div style="display: flex; flex-direction: row; gap: 10px;">
-                                <button class="jump-btn" id="jumpBtnLeft" title="跳轉到統計頁的該項目" onclick="jumpToStats(0)">📈</button>
-                                <button class="freeze-btn" id="freezeBtnLeft" title="凍結左面的項目" onclick="toggleFreeze('left')">❄️</button>
-                                <button class="lock-btn" id="lockBtnLeft" title="鎖定左面的項目" onclick="toggleLock('left')">🔒</button>
+                                <button class="jump-btn" id="jumpBtnLeft" title="在統計頁定位左面的項目" onclick="jumpToStats(0)">📈</button>
+                                <button class="freeze-btn" id="freezeBtnLeft" title="凍結左面的項目，使其不被抽出" onclick="toggleFreeze('left')">❄️</button>
+                                <button class="lock-btn" id="lockBtnLeft" title="鎖定左面的項目，使其不被換走" onclick="toggleLock('left')">🔒</button>
                             </div>
                         </div>
 
@@ -1082,9 +1326,9 @@
 
                         <div class="lock-btn-container" style="margin-left: 70px;">
                             <div style="display: flex; flex-direction: row; gap: 10px;">
-                                <button class="lock-btn" id="lockBtnRight" title="鎖定右面的項目" onclick="toggleLock('right')">🔒</button>
-                                <button class="freeze-btn" id="freezeBtnRight" title="凍結右面的項目" onclick="toggleFreeze('right')">❄️</button>
-                                <button class="jump-btn" id="jumpBtnRight" title="跳轉到統計頁的該項目" onclick="jumpToStats(1)">📈</button>
+                                <button class="lock-btn" id="lockBtnRight" title="鎖定右面的項目，使其不被換走" onclick="toggleLock('right')">🔒</button>
+                                <button class="freeze-btn" id="freezeBtnRight" title="凍結右面的項目，使其不被抽出" onclick="toggleFreeze('right')">❄️</button>
+                                <button class="jump-btn" id="jumpBtnRight" title="在統計頁定位右面的項目" onclick="jumpToStats(1)">📈</button>
                             </div>
                         </div>
                     </div>
@@ -1171,11 +1415,9 @@
                     <select id="statsGameSelect" class="form-control" style="width: auto; display: inline-block;">
                         <option value="">請選擇遊戲</option>
                     </select>
-                    <button class="btn btn-info" onclick="exportStats()">匯出統計</button>
+                    <span class="export-stats-wrap"><button class="btn btn-info" id="exportStatsBtn" onclick="exportStats()">匯出統計</button><span id="backupReminderDot" class="backup-reminder-dot" style="display:none;"></span></span>
                     <button class="btn btn-warning" onclick="document.getElementById('importStatsFile').click()">匯入統計</button>
-                    <button class="btn btn-orange" onclick="reduceData()">縮減數據</button>
-                    <button class="btn btn-danger" onclick="resetStatsKeepScores()">只留分數</button>
-                    <button class="btn btn-danger" onclick="clearStats()">清除數據</button>
+                    <button class="btn btn-orange" onclick="openDataManageModal()">數據管理</button>
                     <input type="file" id="importStatsFile" accept=".json" class="hidden">
                 </div>
 
@@ -1288,18 +1530,21 @@
                                     <input type="text" id="rankingSearch" placeholder="搜尋項目..." class="form-control" style="width: 200px; padding-right: 35px;">
                                     <button type="button" class="clear-filter-btn" onclick="clearStatsFilters()">❌</button>
                                 </div>
-                                <select id="sortBy" class="form-control" style="width: 95px">
-                                    <option value="rank">依名次</option>
-                                    <option value="hotness" selected>依熱度</option>
-                                    <option value="votes">依票次</option>
-                                    <option value="error">依誤差</option>
-                                    <option value="winRate">依勝率</option>
-                                    <option value="trend">依趨勢</option>
-                                    <option value="volatility">依波動</option>
-                                    <option value="name">依名稱</option>
-                                    <option value="time">依新加</option>
-                                    <option value="score">依分數</option>
-                                </select>
+                                <div id="sortByWrapper" style="display: flex; align-items: center; gap: 6px;">
+									<select id="sortBy" class="form-control" style="width: 95px">
+										<option value="rank">依名次</option>
+										<option value="hotness" selected>依熱度</option>
+										<option value="votes">依票次</option>
+										<option value="error">依誤差</option>
+										<option value="winRate">依勝率</option>
+										<option value="trend">依趨勢</option>
+										<option value="volatility">依波動</option>
+										<option value="name">依名稱</option>
+										<option value="time">依新加</option>
+										<option value="score">依分數</option>
+									</select>
+									<span id="sortStatusDot" class="sort-status-dot" data-status="idle" title="紅=載入中 | 綠=完成 | 灰=待機"></span>
+								</div>
                             </div>
                         </div>
                         <div id="rankingList"></div>
@@ -1307,11 +1552,12 @@
                 </div>
             </div>
             <div class="float-buttons" id="floatButtons" style="display: none;">
-                <button class="float-btn" onclick="scrollToTop()" title="滾動到頁頂">↑</button>
+                <button class="float-btn" onclick="scrollToTop()" title="滾動到頁頂"><span class="float-btn-label">↑</span></button>
             </div>
         </div>
     </div>
     <center>
+		ver 0.11&emsp;~tyovery~&emsp;2026-12<br />
 		ver 0.10&emsp;~tyovery~&emsp;2026-11<br />
         ver 0.9&emsp;~tyovery~&emsp;2026-09<br />
         ver 0.8&emsp;~tyovery~&emsp;2026-08<br />
@@ -1369,6 +1615,49 @@
             </div>
             <div style="margin-top: 20px; text-align: center;">
                 <button class="btn btn-gray" onclick="closeCopyGameModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dataManageModal" class="chart-modal hidden" style="cursor: default;">
+        <div class="chart-modal-content" style="max-width: 520px;">
+            <h3 style="text-align: center; margin-bottom: 10px;">數據管理</h3>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <button class="btn btn-orange" style="text-align: left; padding: 14px 20px; line-height: 1.4;"
+                        onclick="closeDataManageModal(); reduceData();">
+                    <div style="font-size: 1.05em;">縮減數據</div>
+                    <div style="font-size: 0.8em; font-weight: normal; opacity: 0.9;">
+                        刪除所有遊戲的孤立投票記錄，並縮減歷史分數記錄（保留最近 30 天）。
+                    </div>
+                </button>
+                <button class="btn btn-danger" style="text-align: left; padding: 14px 20px; line-height: 1.4;"
+                        onclick="closeDataManageModal(); resetStatsKeepScores();">
+                    <div style="font-size: 1.05em;">只留分數</div>
+                    <div style="font-size: 0.8em; font-weight: normal; opacity: 0.9;">
+                        重置目前遊戲的投票數據，但保留每個項目當前的分數。
+                    </div>
+                </button>
+                <button class="btn btn-danger" style="text-align: left; padding: 14px 20px; line-height: 1.4;"
+                        onclick="closeDataManageModal(); clearStats();">
+                    <div style="font-size: 1.05em;">清除數據</div>
+                    <div style="font-size: 0.8em; font-weight: normal; opacity: 0.9;">
+                        清除目前遊戲的全部投票數據，分數重設為 1500。
+                    </div>
+                </button>
+            </div>
+            <div style="margin-top: 20px; text-align: center;">
+                <button class="btn btn-gray" onclick="closeDataManageModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="importPreviewModal" class="chart-modal hidden" style="cursor: default;" onclick="if(event.target===this)closeImportPreview()">
+        <div class="chart-modal-content" style="max-width: 560px;">
+            <h3 id="importPreviewTitle" style="text-align: center; margin-bottom: 10px;">匯入預覽</h3>
+            <div id="importPreviewBody" style="line-height: 1.6; word-break: break-word;"></div>
+            <div style="margin-top: 20px; text-align: center; display: flex; gap: 12px; justify-content: center;">
+                <button class="btn btn-primary" id="importPreviewConfirmBtn" onclick="confirmImportPreview()">確認匯入</button>
+                <button class="btn btn-gray" id="importPreviewCancelBtn" onclick="closeImportPreview()">取消</button>
             </div>
         </div>
     </div>
@@ -1514,15 +1803,162 @@
 	 * ============================================================ */
 	let games = {};
 	let currentGame = null, currentPair = null, selectedGameForEdit = null;
+let currentGameKeywords = []; // 開始遊戲嗰刻關鍵字篩選快照（小寫、長優先），投票標題高亮用
 	let activeItems = [], voteHistory = [], editingItemId = null, renamingGameId = null;
 	let player1 = null, player2 = null, youtubeReady = false, currentPlayingPlayer = null;
 	let loadStatsTimer = null;
 	let selectedGameId = localStorage.getItem('selectedGameId') || '';
-	let selectedItemCount = parseInt(localStorage.getItem('selectedItemCount')) || 0;
 	let selectedExtractMode = localStorage.getItem('selectedExtractMode') || 'quickConverge';
+	/* 每個抽取模式各自保存參賽項目數；舊版全域 selectedItemCount 承接為當時所選模式的初始值 */
+	let selectedItemCountsByMode = (() => {
+		try {
+			const saved = JSON.parse(localStorage.getItem('selectedItemCountsByMode'));
+			if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+				const map = {};
+				Object.entries(saved).forEach(([mode, value]) => {
+					const n = parseInt(value, 10);
+					if (Number.isFinite(n)) map[mode] = n;
+				});
+				return map;
+			}
+		} catch (e) {}
+		const legacy = parseInt(localStorage.getItem('selectedItemCount'), 10) || 0;
+		const map = legacy ? { [selectedExtractMode]: legacy } : {};
+		localStorage.setItem('selectedItemCountsByMode', JSON.stringify(map));
+		return map;
+	})();
+	/* 未設定過的模式的預設值：首次載入時以舊版全域值快照並固定保存。
+	 * 之後按「全部」或改任何模式都不會改變這個預設值，
+	 * 未設定模式第一次顯示時即以此值寫入自己的保存，之後完全獨立。
+	 * （舊行為未設定模式顯示未凍結總數，與按「全部」的結果相同，看似被改。） */
+	let defaultModeItemCount = (() => {
+		const savedDefault = localStorage.getItem('selectedItemCountDefault');
+		if (savedDefault !== null) return parseInt(savedDefault, 10) || 0;
+		const legacy = parseInt(localStorage.getItem('selectedItemCount'), 10) || 0;
+		const snapshot = Math.abs(legacy) >= 4 ? legacy : 0;
+		localStorage.setItem('selectedItemCountDefault', String(snapshot));
+		return snapshot;
+	})();
+	/* 每個遊戲 × 每個抽取模式各自保存參賽項目數（bak365）：
+	 * 切換選擇遊戲或抽取模式，都還原該遊戲該模式自己保存的數值；
+	 * 在一個遊戲改數／按「全部」，不會覆寫另一個遊戲同模式的數值。
+	 * 舊版按模式保存的 selectedItemCountsByMode 保留作承接：
+	 * 某遊戲某模式未設定時，先以舊按模式值（沒有則預設快照）寫入自己保存，之後完全獨立。 */
+	let selectedItemCountsByGameMode = (() => {
+		try {
+			const saved = JSON.parse(localStorage.getItem('selectedItemCountsByGameMode'));
+			if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+				const map = {};
+				Object.entries(saved).forEach(([gameId, modes]) => {
+					if (modes && typeof modes === 'object' && !Array.isArray(modes)) {
+						map[gameId] = {};
+						Object.entries(modes).forEach(([mode, value]) => {
+							const n = parseInt(value, 10);
+							if (Number.isFinite(n)) map[gameId][mode] = n;
+						});
+					}
+				});
+				return map;
+			}
+		} catch (e) {}
+		return {};
+	})();
+	function currentItemCountGameId() {
+		return document.getElementById('gameSelect')?.value || selectedGameId || '';
+	}
+	function hasModeItemCount(mode = selectedExtractMode, gameId = currentItemCountGameId()) {
+		return !!(gameId && selectedItemCountsByGameMode[gameId]
+			&& Object.prototype.hasOwnProperty.call(selectedItemCountsByGameMode[gameId], mode));
+	}
+	/* 承接值在首次載入本版時凍結快照：之後在任何遊戲改數，
+	 * 都不會漏到未設定過的其他遊戲（未設定遊戲第一次顯示用快照，之後獨立）。 */
+	let fallbackItemCountsByMode = (() => {
+		try {
+			const saved = JSON.parse(localStorage.getItem('selectedItemCountsFallback'));
+			if (saved && typeof saved === 'object' && !Array.isArray(saved)) return saved;
+		} catch (e) {}
+		const snapshot = { ...selectedItemCountsByMode };
+		localStorage.setItem('selectedItemCountsFallback', JSON.stringify(snapshot));
+		return snapshot;
+	})();
+	function fallbackModeItemCount(mode = selectedExtractMode) {
+		return Object.prototype.hasOwnProperty.call(fallbackItemCountsByMode, mode)
+			? (fallbackItemCountsByMode[mode] || 0) : defaultModeItemCount;
+	}
+	function getModeItemCount(mode = selectedExtractMode, gameId = currentItemCountGameId()) {
+		return hasModeItemCount(mode, gameId)
+			? (selectedItemCountsByGameMode[gameId][mode] || 0)
+			: fallbackModeItemCount(mode);
+	}
+	function ensureModeItemCount(mode = selectedExtractMode, gameId = currentItemCountGameId()) {
+		if (gameId && !hasModeItemCount(mode, gameId)) {
+			const fallback = fallbackModeItemCount(mode);
+			if (fallback) {
+				if (!selectedItemCountsByGameMode[gameId]) selectedItemCountsByGameMode[gameId] = {};
+				selectedItemCountsByGameMode[gameId][mode] = fallback;
+				localStorage.setItem('selectedItemCountsByGameMode', JSON.stringify(selectedItemCountsByGameMode));
+				selectedItemCountsByMode[mode] = fallback;
+				localStorage.setItem('selectedItemCountsByMode', JSON.stringify(selectedItemCountsByMode));
+			}
+		}
+		return getModeItemCount(mode, gameId);
+	}
+	let selectedItemCount = getModeItemCount();
+	/* 使用者操作（按「全部」、改輸入框、開始）以畫面上所選模式為準並同步變量，避免兩者不一致時寫錯模式 */
+	function syncExtractModeFromDom() {
+		const domMode = document.getElementById('extractMode')?.value;
+		if (domMode && domMode !== selectedExtractMode) {
+			selectedExtractMode = domMode;
+			localStorage.setItem('selectedExtractMode', selectedExtractMode);
+		}
+		return selectedExtractMode;
+	}
+	function setModeItemCount(value, mode = selectedExtractMode, gameId = currentItemCountGameId()) {
+		const n = parseInt(value, 10) || 0;
+		if (gameId) {
+			if (!selectedItemCountsByGameMode[gameId]) selectedItemCountsByGameMode[gameId] = {};
+			selectedItemCountsByGameMode[gameId][mode] = n;
+			localStorage.setItem('selectedItemCountsByGameMode', JSON.stringify(selectedItemCountsByGameMode));
+		}
+		/* 舊按模式表保留作鏡像（供未設定遊戲承接及降版相容），只更新當前模式一格 */
+		selectedItemCountsByMode[mode] = n;
+		localStorage.setItem('selectedItemCountsByMode', JSON.stringify(selectedItemCountsByMode));
+		if (mode === selectedExtractMode && gameId === currentItemCountGameId()) {
+			selectedItemCount = n;
+			localStorage.setItem('selectedItemCount', selectedItemCount);
+		}
+		return n;
+	}
+	function applyModeItemCountToInput() {
+		/* 永遠顯示當前遊戲當前模式自己保存的數值（未設定則先以承接值寫入保存），
+		 * 不以未凍結總數代替：保存值大過總數時也照顯示，開始時取全部但不覆寫保存值。 */
+		const gameId = currentItemCountGameId();
+		selectedItemCount = ensureModeItemCount(selectedExtractMode, gameId);
+		localStorage.setItem('selectedItemCount', selectedItemCount);
+		const input = document.getElementById('itemCount');
+		if (!input) return;
+		if (gameId && games[gameId]) {
+			input.max = games[gameId].items.filter(item => !item.frozen).length;
+		}
+		input.value = selectedItemCount;
+		/* max 要跟當前遊戲還原嘅篩選走，唔好停留喺未篩選總數 */
+		if (typeof updateItemCountMax === 'function') updateItemCountMax();
+	}
 	let currentGameExtractMode = '';
+	function restoreExtractMode() {
+		const sel = document.getElementById('extractMode');
+		if (!sel) return;
+		const valid = Array.from(sel.options).some(o => o.value === selectedExtractMode);
+		if (!valid) {
+			selectedExtractMode = 'quickConverge';
+			localStorage.setItem('selectedExtractMode', selectedExtractMode);
+		}
+		sel.value = selectedExtractMode;
+	}
 	let currentPage = 1, itemsPerPage = 10, statsVisible = localStorage.getItem('statsVisible') === 'true', filteredItems = [];
 	let scrollPositions = { voting: 0, stats: 0, settings: 0 };
+	let statsCenterItemId = null;          // 上次離開統計頁時，視口中心的 ranking-item id
+	let pendingStatsCenterRestore = false; // 本次回到統計頁是否要恢復中心項目
 	let _skipScrollRestore = false;
 	let currentVideoLinks = [null, null], visibleItemObserver = null;
 	let currentImageModal = null;
@@ -1545,7 +1981,250 @@
 	let settingsMoodLogic = localStorage.getItem('settingsMoodLogic') || 'and';
 	let statsMoodLogic = localStorage.getItem('statsMoodLogic') || 'and';
 
+	/* 投票篩選（關鍵字 + emoji 情緒 + 邏輯）只按每個遊戲各自保存（bak368），
+	 * 不按抽取模式保存：同一遊戲切換模式，篩選完全不變；切換遊戲才還原該遊戲自己嘅篩選。
+	 * （參賽項目數仍然按遊戲×模式保存，見上方 selectedItemCountsByGameMode，不受影響。）
+	 * 投票邏輯 votingMoodLogic 本來就與統計頁 statsMoodLogic 分開，
+	 * 統計頁關鍵字搜尋（rankingSearch）同情緒篩選（statsMoodFilters）亦各自獨立，
+	 * 所以按遊戲保存唔會污染統計頁。
+	 * 遷移 bak367 嘅 votingFiltersByGameMode（遊戲×模式）：每個遊戲只揀一份做該遊戲保存值——
+	 * 目前所選遊戲優先用目前所選模式嗰份，其他遊戲用其已保存模式入面第一份；
+	 * 冇保存過嘅遊戲承接舊全域凍結快照 votingFiltersFallback，第一次顯示寫入自己保存，之後獨立，
+	 * 任何遊戲改值都唔會漏去未去過嘅遊戲。舊分模式表保留作當前模式鏡像（降版相容），不再讀取。 */
+	function sanitizeVotingFilterEntry(entry) {
+		const logic = entry && ['and', 'or', 'not'].includes(entry.logic) ? entry.logic : 'and';
+		const moods = [];
+		if (entry && Array.isArray(entry.moods)) {
+			entry.moods.forEach(m => { if (moodEmojis.includes(m) && !moods.includes(m)) moods.push(m); });
+		}
+		return {
+			keyword: entry && typeof entry.keyword === 'string' ? entry.keyword : '',
+			moods,
+			logic
+		};
+	}
+	let votingFiltersFallback = (() => {
+		try {
+			const saved = JSON.parse(localStorage.getItem('votingFiltersFallback'));
+			if (saved && typeof saved === 'object' && !Array.isArray(saved)) return sanitizeVotingFilterEntry(saved);
+		} catch (e) {}
+		const snapshot = sanitizeVotingFilterEntry({
+			keyword: localStorage.getItem('keywordFilter') || '',
+			moods: Array.isArray(selectedMoodFilters) ? selectedMoodFilters : [],
+			logic: votingMoodLogic
+		});
+		localStorage.setItem('votingFiltersFallback', JSON.stringify(snapshot));
+		return snapshot;
+	})();
+	/* bak367 舊分模式表：只作遷移來源同降版鏡像，唔再用嚟還原 */
+	let votingFiltersByGameMode = (() => {
+		try {
+			const saved = JSON.parse(localStorage.getItem('votingFiltersByGameMode'));
+			if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+				const map = {};
+				Object.entries(saved).forEach(([gameId, modes]) => {
+					if (modes && typeof modes === 'object' && !Array.isArray(modes)) {
+						map[gameId] = {};
+						Object.entries(modes).forEach(([mode, entry]) => {
+							map[gameId][mode] = sanitizeVotingFilterEntry(entry);
+						});
+					}
+				});
+				return map;
+			}
+		} catch (e) {}
+		return {};
+	})();
+	let votingFiltersByGame = (() => {
+		try {
+			const saved = JSON.parse(localStorage.getItem('votingFiltersByGame'));
+			if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+				const map = {};
+				Object.entries(saved).forEach(([gameId, entry]) => {
+					if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+						map[gameId] = sanitizeVotingFilterEntry(entry);
+					}
+				});
+				return map;
+			}
+		} catch (e) {}
+		/* 首次載入 bak368：由 bak367 分模式表遷移，每個遊戲揀一份 */
+		const map = {};
+		Object.entries(votingFiltersByGameMode).forEach(([gameId, modes]) => {
+			const entries = Object.entries(modes);
+			if (!entries.length) return;
+			let chosen = null;
+			if (gameId === selectedGameId
+				&& Object.prototype.hasOwnProperty.call(modes, selectedExtractMode)) {
+				chosen = modes[selectedExtractMode];
+			} else {
+				chosen = entries[0][1];
+			}
+			map[gameId] = sanitizeVotingFilterEntry(chosen);
+		});
+		localStorage.setItem('votingFiltersByGame', JSON.stringify(map));
+		return map;
+	})();
+	function hasVotingFilters(gameId) {
+		return !!(gameId
+			&& Object.prototype.hasOwnProperty.call(votingFiltersByGame, gameId));
+	}
+	function ensureVotingFilters(gameId) {
+		if (gameId && !hasVotingFilters(gameId)) {
+			votingFiltersByGame[gameId] = {
+				keyword: votingFiltersFallback.keyword,
+				moods: [...votingFiltersFallback.moods],
+				logic: votingFiltersFallback.logic
+			};
+			localStorage.setItem('votingFiltersByGame', JSON.stringify(votingFiltersByGame));
+		}
+		return gameId ? votingFiltersByGame[gameId] : votingFiltersFallback;
+	}
+	/* 只寫當前遊戲一格（模式唔參與保存鍵）；舊全域鍵同舊分模式表保留作鏡像（降版相容） */
+	function saveVotingFiltersForCurrentGame() {
+		const gameId = currentItemCountGameId();
+		const mode = syncExtractModeFromDom();
+		const entry = sanitizeVotingFilterEntry({
+			keyword: document.getElementById('keywordFilter')?.value ?? '',
+			moods: selectedMoodFilters,
+			logic: document.getElementById('votingMoodLogic')?.value || votingMoodLogic
+		});
+		selectedMoodFilters = [...entry.moods];
+		votingMoodLogic = entry.logic;
+		localStorage.setItem('keywordFilter', entry.keyword);
+		localStorage.setItem('selectedMoodFilters', JSON.stringify(entry.moods));
+		localStorage.setItem('votingMoodLogic', entry.logic);
+		if (!gameId) return entry;
+		votingFiltersByGame[gameId] = entry;
+		localStorage.setItem('votingFiltersByGame', JSON.stringify(votingFiltersByGame));
+		if (!votingFiltersByGameMode[gameId]) votingFiltersByGameMode[gameId] = {};
+		votingFiltersByGameMode[gameId][mode] = entry;
+		localStorage.setItem('votingFiltersByGameMode', JSON.stringify(votingFiltersByGameMode));
+		return entry;
+	}
+	/* 切換遊戲／模式／頁籤／重新載入後，還原當前遊戲自己保存嘅篩選（切模式即同一份，不變） */
+	function applyVotingFiltersForCurrentGame() {
+		const gameId = currentItemCountGameId();
+		const entry = ensureVotingFilters(gameId);
+		selectedMoodFilters = [...entry.moods];
+		votingMoodLogic = entry.logic;
+		const keywordInput = document.getElementById('keywordFilter');
+		if (keywordInput) keywordInput.value = entry.keyword;
+		const logicSelect = document.getElementById('votingMoodLogic');
+		if (logicSelect) logicSelect.value = entry.logic;
+		localStorage.setItem('keywordFilter', entry.keyword);
+		localStorage.setItem('selectedMoodFilters', JSON.stringify(entry.moods));
+		localStorage.setItem('votingMoodLogic', entry.logic);
+		createVotingMoodFilter();
+		updateItemCountMax();
+	}
+
 	let editingItemData = {};
+
+	/* 統計頁搜尋關鍵字 + emoji 情緒 + 邏輯（與／或／非）+ 排序依據，
+	 * 全部只按每個遊戲各自保存（bak370），唔按抽取模式保存：
+	 * 切換統計頁所選遊戲，四樣全部還原該遊戲自己嘅值；改任何一樣只寫當前遊戲。
+	 * 與投票頁篩選（votingFiltersByGame）、參賽項目數（遊戲×模式）、
+	 * 設定頁遊戲列表排序完全分開，互不污染。
+	 * 舊行為：emoji（statsMoodFilters）同邏輯（statsMoodLogic）係全域保存，
+	 * 搜尋關鍵字同排序依據只存畫面、重新載入即失（排序預設依熱度）。
+	 * 首次載入 bak370 將舊全域值凍結快照 statsFiltersFallback：
+	 * 未設定過嘅遊戲第一次顯示承接快照並寫入自己保存，之後獨立，
+	 * 任何遊戲改值都唔會漏去未去過嘅遊戲。舊全域鍵保留作當前遊戲鏡像（降版相容）。 */
+	const statsSortOptions = ['rank', 'hotness', 'votes', 'error', 'winRate', 'trend', 'volatility', 'name', 'time', 'score'];
+	function sanitizeStatsFilterEntry(entry) {
+		const logic = entry && ['and', 'or', 'not'].includes(entry.logic) ? entry.logic : 'and';
+		const moods = [];
+		if (entry && Array.isArray(entry.moods)) {
+			entry.moods.forEach(m => { if (moodEmojis.includes(m) && !moods.includes(m)) moods.push(m); });
+		}
+		return {
+			keyword: entry && typeof entry.keyword === 'string' ? entry.keyword : '',
+			moods,
+			logic,
+			sortBy: entry && statsSortOptions.includes(entry.sortBy) ? entry.sortBy : 'hotness'
+		};
+	}
+	let statsFiltersFallback = (() => {
+		try {
+			const saved = JSON.parse(localStorage.getItem('statsFiltersFallback'));
+			if (saved && typeof saved === 'object' && !Array.isArray(saved)) return sanitizeStatsFilterEntry(saved);
+		} catch (e) {}
+		const snapshot = sanitizeStatsFilterEntry({
+			keyword: '',
+			moods: Array.isArray(statsMoodFilters) ? statsMoodFilters : [],
+			logic: statsMoodLogic,
+			sortBy: 'hotness'
+		});
+		localStorage.setItem('statsFiltersFallback', JSON.stringify(snapshot));
+		return snapshot;
+	})();
+	let statsFiltersByGame = (() => {
+		try {
+			const saved = JSON.parse(localStorage.getItem('statsFiltersByGame'));
+			if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+				const map = {};
+				Object.entries(saved).forEach(([gameId, entry]) => {
+					if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+						map[gameId] = sanitizeStatsFilterEntry(entry);
+					}
+				});
+				return map;
+			}
+		} catch (e) {}
+		return {};
+	})();
+	function hasStatsFilters(gameId) {
+		return !!(gameId
+			&& Object.prototype.hasOwnProperty.call(statsFiltersByGame, gameId));
+	}
+	function ensureStatsFilters(gameId) {
+		if (gameId && !hasStatsFilters(gameId)) {
+			statsFiltersByGame[gameId] = {
+				keyword: statsFiltersFallback.keyword,
+				moods: [...statsFiltersFallback.moods],
+				logic: statsFiltersFallback.logic,
+				sortBy: statsFiltersFallback.sortBy
+			};
+			localStorage.setItem('statsFiltersByGame', JSON.stringify(statsFiltersByGame));
+		}
+		return gameId ? statsFiltersByGame[gameId] : statsFiltersFallback;
+	}
+	/* 只寫統計頁當前所選遊戲一格；舊全域鍵保留作鏡像（降版相容） */
+	function saveStatsFiltersForCurrentGame() {
+		const gameId = document.getElementById('statsGameSelect')?.value || '';
+		const entry = sanitizeStatsFilterEntry({
+			keyword: document.getElementById('rankingSearch')?.value ?? '',
+			moods: statsMoodFilters,
+			logic: document.getElementById('statsMoodLogic')?.value || statsMoodLogic,
+			sortBy: document.getElementById('sortBy')?.value || 'hotness'
+		});
+		statsMoodFilters = [...entry.moods];
+		statsMoodLogic = entry.logic;
+		localStorage.setItem('statsMoodFilters', JSON.stringify(entry.moods));
+		localStorage.setItem('statsMoodLogic', entry.logic);
+		if (!gameId) return entry;
+		statsFiltersByGame[gameId] = entry;
+		localStorage.setItem('statsFiltersByGame', JSON.stringify(statsFiltersByGame));
+		return entry;
+	}
+	/* 切換統計遊戲／切頁籤／重新載入後，還原該遊戲自己保存嘅四樣控制 */
+	function applyStatsFiltersForCurrentGame() {
+		const gameId = document.getElementById('statsGameSelect')?.value || '';
+		const entry = ensureStatsFilters(gameId);
+		statsMoodFilters = [...entry.moods];
+		statsMoodLogic = entry.logic;
+		const searchInput = document.getElementById('rankingSearch');
+		if (searchInput) searchInput.value = entry.keyword;
+		const logicSelect = document.getElementById('statsMoodLogic');
+		if (logicSelect) logicSelect.value = entry.logic;
+		const sortSelect = document.getElementById('sortBy');
+		if (sortSelect) sortSelect.value = entry.sortBy;
+		localStorage.setItem('statsMoodFilters', JSON.stringify(entry.moods));
+		localStorage.setItem('statsMoodLogic', entry.logic);
+		createStatsMoodFilter();
+		return entry;
+	}
 	let startGameExecuting = false;
 	let scoreAnimationActive = false;
 	let expandedItemIds = JSON.parse(localStorage.getItem('expandedItemIds')) || [];
@@ -1557,6 +2236,14 @@
 
 	let scoreDistributionChart = null;
 	let scoreDistributionChartLarge = null;
+	
+	/* =================================================================
+	 * 排行榜展開圖：集中管理(銷毀) + IntersectionObserver 懶渲染
+	 * 注意：scoreDistributionChart / scoreDistributionChartLarge 不納入
+	 * ================================================================= */
+	const expandedCharts = new Map();          // itemId -> Chart 實例
+	const pendingChartContainers = new Map();  // itemId -> { canvas, drawFn }
+	let expandedChartObserver = null;
 
 	let platformFilters = JSON.parse(localStorage.getItem('platformFilters')) || {};
 
@@ -1595,6 +2282,57 @@
 		},
 		isBusy: function() { return this.isAnimating; }
 	};
+	
+	function getExpandedChartObserver() {
+		if (expandedChartObserver) return expandedChartObserver;
+		expandedChartObserver = new IntersectionObserver((entries) => {
+			entries.forEach(entry => {
+				if (!entry.isIntersecting) return;
+				const itemId = entry.target.dataset.chartItemId;
+				if (!itemId || expandedCharts.has(itemId)) return;
+				const pending = pendingChartContainers.get(itemId);
+				if (!pending) return;
+				try {
+					const chart = pending.drawFn(pending.canvas);
+					if (chart) expandedCharts.set(itemId, chart);
+				} catch (e) {
+					console.error('建立展開圖表失敗:', e);
+				}
+				pendingChartContainers.delete(itemId);
+				expandedChartObserver.unobserve(entry.target);
+			});
+		}, { rootMargin: '200px 0px' }); // 視口偵測範圍
+		return expandedChartObserver;
+	}
+	
+	function registerLazyChart(itemId, canvas, drawFn) {
+		destroyExpandedChart(itemId);
+		canvas.dataset.chartItemId = itemId;
+		pendingChartContainers.set(itemId, { canvas, drawFn });
+		getExpandedChartObserver().observe(canvas);
+	}
+
+	function destroyExpandedChart(itemId) {
+		const chart = expandedCharts.get(itemId);
+		if (chart) {
+			(Array.isArray(chart) ? chart : [chart]).forEach(c => { try { c.destroy(); } catch (e) {} });
+			expandedCharts.delete(itemId);
+		}
+		const pending = pendingChartContainers.get(itemId);
+		if (pending) {
+			try { getExpandedChartObserver().unobserve(pending.canvas); } catch (e) {}
+			pendingChartContainers.delete(itemId);
+		}
+	}
+
+	function destroyAllExpandedCharts() {
+		expandedCharts.forEach(chart => { (Array.isArray(chart) ? chart : [chart]).forEach(c => { try { c.destroy(); } catch (e) {} }); });
+		expandedCharts.clear();
+		pendingChartContainers.forEach(p => {
+			try { getExpandedChartObserver().unobserve(p.canvas); } catch (e) {}
+		});
+		pendingChartContainers.clear();
+	}
 
 	function calculateError(item) {
 		const n = item.votes;
@@ -1603,7 +2341,7 @@
 		return 340.48687381214944 / Math.sqrt(n * p * (1 - p));
 	}
 
-	// ===== 新增：K 值計算與除錯輸出輔助 =====
+	// ===== k值計算與除錯輸出輔助 =====
 	function calculateKValue(error) {
 		let e = error;
 		if (e === Infinity) e = 3500;
@@ -1895,29 +2633,115 @@
 		saveGames();
 	}
 
+	function isItemVisibleInStats(item) {
+		// 1. Mood 篩選
+		if (statsMoodFilters.length > 0) {
+			const logic = document.getElementById('statsMoodLogic').value;
+			if (applyMoodFilter([item], statsMoodFilters, logic).length === 0) return false;
+		}
+		// 2. 關鍵字搜尋（與 searchRanking 相同邏輯，使用同一個 statsMoodLogic）
+		const searchText = document.getElementById('rankingSearch').value.trim().toLowerCase();
+		if (searchText) {
+			const keywords = searchText.split(/\s+/).filter(k => k.length > 0);
+			if (keywords.length > 0) {
+				const itemName = item.name.toLowerCase();
+				const logic = document.getElementById('statsMoodLogic').value;
+				switch (logic) {
+					case 'and': if (!keywords.every(k => itemName.includes(k))) return false; break;
+					case 'or':  if (!keywords.some(k => itemName.includes(k))) return false; break;
+					case 'not': if (keywords.some(k => itemName.includes(k))) return false; break;
+					default:    if (!keywords.some(k => itemName.includes(k))) return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	function waitForRankingItem(itemId, callback, maxAttempts = 60, interval = 50) {
+		let attempts = 0;
+		const check = () => {
+			const el = document.getElementById(`ranking-item-${itemId}`);
+			if (el) { callback(el); return; }
+			attempts++;
+			if (attempts >= maxAttempts) { callback(null); return; }  // 最多等 3 秒
+			setTimeout(check, interval);
+		};
+		check();
+	}
+
 	function jumpToStats(position) {
 		if (!currentPair || !currentPair[position]) return;
 		const itemId = currentPair[position].id;
 		const gameId = currentGame.id;
+		const game = games[gameId];
+		const targetItem = game?.items?.find(i => i.id === itemId);
+
 		_skipScrollRestore = true;
+		statsCenterItemId = null;
 		showPage('stats');
 		document.getElementById('statsGameSelect').value = gameId;
-		clearStatsFilters();
-		collapseAllCharts();
-		expandedItemIds.push(itemId);
-		localStorage.setItem('expandedItemIds', JSON.stringify(expandedItemIds));
-		loadStats();
-		setTimeout(() => {
+
+		if (!targetItem) {
+			loadStats();
+			alert('目標項目已被刪除，無法在統計頁定位。');
+			return;
+		}
+
+		if (!expandedItemIds.includes(itemId)) {
+			expandedItemIds.push(itemId);
+			localStorage.setItem('expandedItemIds', JSON.stringify(expandedItemIds));
+		}
+
+		// 在 loadStats 階段 4 完成後才滾，此時 DOM 與展開圖都已就位
+		const doScrollToTarget = () => {
+			// 解除搜尋框的焦點鎖定，否則瀏覽器可能拒絕 scrollIntoView
+			const active = document.activeElement;
+			if (active && active.id === 'rankingSearch') active.blur();
+
 			const rankingItem = document.getElementById(`ranking-item-${itemId}`);
-			if (rankingItem) {
+			if (!rankingItem) return;
+			requestAnimationFrame(() => {
 				rankingItem.scrollIntoView({ behavior: 'smooth', block: 'center' });
 				setTimeout(() => {
 					rankingItem.style.animation = 'none';
 					void rankingItem.offsetWidth;
 					rankingItem.style.animation = 'highlightPulse 3s ease-in-out';
 				}, 300);
+			});
+		};
+
+		const visible = isItemVisibleInStats(targetItem);
+
+		if (visible) {
+			// 可見：保留篩選，階段 4 完成後定位
+			loadStats(doScrollToTarget);
+			return;
+		}
+
+		// 不可見：先載入讓使用者看到現況 → focus 搜尋框 → 雙 rAF 確保 paint → confirm
+		loadStats();
+		setTimeout(() => {
+			const searchInput = document.getElementById('rankingSearch');
+			if (searchInput) {
+				searchInput.focus();
+				searchInput.select();
 			}
-		}, 200);
+			requestAnimationFrame(() => {
+				requestAnimationFrame(() => {
+					const ok = confirm(
+						`${targetItem.name}\n以上項目被統計頁的篩選條件隱藏。\n` +
+						`要清除篩選條件並定位到該項目嗎？`
+					);
+					if (ok) {
+						const si = document.getElementById('rankingSearch');
+						if (si) si.blur();
+						clearStatsFilters(false);           // 只清篩選、重建 mood 按鈕，不 loadStats
+						loadStats(doScrollToTarget);        // 唯一一次載入，完成後滾動
+					}
+					// 取消：不清除篩選、不滾動；searchInput 保持 focus 方便手動調整
+				});
+			});
+		}, 400);
 	}
 
 	function togglePlatformFilter(platform) {
@@ -2099,8 +2923,8 @@
 			items = items.filter(item => !item.frozen);
 			const maxCount = items.length;
 			document.getElementById('itemCount').value = maxCount;
-			selectedItemCount = maxCount;
-			localStorage.setItem('selectedItemCount', selectedItemCount);
+			/* 只寫畫面上當前所選模式，其他模式保存值不變 */
+			setModeItemCount(maxCount, syncExtractModeFromDom());
 		}
 	}
 
@@ -2153,6 +2977,7 @@
 		if (activePage) {
 			const activePageId = activePage.id;
 			scrollPositions[activePageId] = window.scrollY;
+			activePageId === 'stats' && pageName !== 'stats' && captureStatsCenterItem();
 		}
 		if (isEditing && editingItemId) saveEditingItemData();
 		document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
@@ -2175,14 +3000,19 @@
 				document.getElementById('gameSelect').value = selectedGameId;
 				updateGameSettings();
 			}
-			if (selectedExtractMode) document.getElementById('extractMode').value = selectedExtractMode;
-			if (selectedItemCount) document.getElementById('itemCount').value = selectedItemCount;
+			restoreExtractMode();
+			applyVotingFiltersForCurrentGame();
+			applyModeItemCountToInput();
 		} else if (pageName === 'stats') {
 			updateStatsGameSelect();
-			createStatsMoodFilter();
 			if (selectedGameId) {
 				document.getElementById('statsGameSelect').value = selectedGameId;
+				applyStatsFiltersForCurrentGame();
+				if (statsCenterItemId) pendingStatsCenterRestore = true;
 				loadStats();
+			} else {
+				createStatsMoodFilter();
+				statsCenterItemId = null; // 沒遊戲可恢復
 			}
 		} else if (pageName === 'settings') {
 			createSettingsMoodFilter();
@@ -2191,7 +3021,9 @@
 			}, 100);
 		}
 		setTimeout(() => {
-			if (!_skipScrollRestore && scrollPositions[pageName] !== undefined) {
+			// 回到 stats 且有中心項目記錄 → 交由 loadStats 階段 4 精準定位，這裡不插手
+			const statsCenterHandled = (pageName === 'stats' && statsCenterItemId);
+			if (!_skipScrollRestore && !statsCenterHandled && scrollPositions[pageName] !== undefined) {
 				window.scrollTo(0, scrollPositions[pageName]);
 			}
 			_skipScrollRestore = false;
@@ -2233,21 +3065,150 @@
 		updateGameSelect();
 		updateStatsGameSelect();
 		alert(`成功創建遊戲：\n${gameName}`);
+		focusNewGame(gameId);
 	}
+
+	const newGameHighlights = {}; // gameId -> 高亮開始時間，跨列表重繪保留
+	function focusNewGame(gameId) {
+		const row = document.querySelector(`#gamesList .list-item[data-game-id="${gameId}"]`);
+		if (!row) return;
+		row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+		row.focus({ preventScroll: true });
+		// 高亮動畫：外框白→淺綠（0.75 秒線性）停留 1 秒→白（0.75 秒線性），總長 2.5 秒；各遊戲獨立計時
+		newGameHighlights[gameId] = Date.now();
+		applyNewGameHighlight(row, gameId);
+	}
+	function applyNewGameHighlight(row, gameId) {
+		const start = newGameHighlights[gameId];
+		if (!start) return;
+		const elapsed = Date.now() - start;
+		if (elapsed >= 2500) { delete newGameHighlights[gameId]; return; }
+		row.classList.remove('new-game-highlight');
+		void row.offsetWidth;
+		row.style.animationDelay = `-${elapsed}ms`;
+		row.classList.add('new-game-highlight');
+		clearTimeout(row._newGameHighlightTimer);
+		row._newGameHighlightTimer = setTimeout(() => {
+			row.classList.remove('new-game-highlight');
+			delete newGameHighlights[gameId];
+		}, 2500 - elapsed);
+	}
+
+	let gamesListSort = localStorage.getItem('gamesListSort') || 'created';
+	if (!['created', 'itemCount', 'name', 'custom'].includes(gamesListSort)) gamesListSort = 'created';
+
+	function setGamesListSort(value) {
+		gamesListSort = value;
+		localStorage.setItem('gamesListSort', value);
+		updateGamesList();
+		// 列表重繪會換掉選單元素，將焦點交回新選單，方便鍵盤上下箭嘴連續切換
+		const select = document.getElementById('gamesListSortSelect');
+		if (select) select.focus({ preventScroll: true });
+	}
+
+	function sortedGameIdsForList() {
+		const entries = Object.keys(games).map((id, index) => ({ id, index, game: games[id] }));
+		const createdKey = (e) => {
+			const num = Number(e.id);
+			return Number.isFinite(num) && String(e.id).trim() !== '' ? num : null;
+		};
+		// 創建順序：新的在上、舊的在下（編號時間戳大者先）；
+		// 非數字編號無從判斷創建時間，排在數字編號之後，按儲存次序。
+		const byCreated = (a, b) => {
+			const ka = createdKey(a), kb = createdKey(b);
+			if (ka !== null && kb !== null && ka !== kb) return kb - ka;
+			if (ka !== null && kb === null) return -1;
+			if (ka === null && kb !== null) return 1;
+			return a.index - b.index;
+		};
+		if (gamesListSort === 'custom') {
+			// 自訂排序：直接用儲存次序，上移/下移即時反映並持久保存
+			return entries.map(e => e.id);
+		} else if (gamesListSort === 'itemCount') {
+			entries.sort((a, b) => ((b.game.items?.length || 0) - (a.game.items?.length || 0)) || byCreated(a, b));
+		} else if (gamesListSort === 'name') {
+			entries.sort((a, b) => naturalCompare(a.game.name || '', b.game.name || '') || byCreated(a, b));
+		} else {
+			entries.sort(byCreated);
+		}
+		return entries.map(e => e.id);
+	}
+
+
+	/* ========== 主控台查詢：chk(全榜名次) ========== */
+	window.chk = function(rank) {
+		const gameId = document.getElementById('statsGameSelect')?.value;
+		if (!gameId || !games[gameId]) {
+			console.warn('chk：請先在統計頁選擇遊戲，再用 chk(名次) 查詢。');
+			return null;
+		}
+		const game = games[gameId];
+		const ranked = sortItemsByRank(game.items || []);
+		const n = Number(rank);
+		if (!Number.isInteger(n) || n < 1 || n > ranked.length) {
+			console.warn(`chk：名次必須是 1 至 ${ranked.length} 之間的整數（收到：${rank}）。`);
+			return null;
+		}
+		const item = ranked[n - 1];
+		const recentVotes = calculateRecentVotes(item.id, game, 30) || 0;
+		const recentWinRate = calculateRecentWinRate(item.id, game, 30);
+		const effectiveWinRate = recentWinRate !== null ? recentWinRate : 0.5;
+		const hotness = item.score * ((recentVotes || 0.5) / 30) * effectiveWinRate;
+		const info = {
+			遊戲: game.name,
+			全榜名次: n,
+			名稱: item.name,
+			分數: item.score,
+			誤差: calculateError(item),
+			票次: item.votes,
+			勝場: item.wins ?? 0,
+			敗場: item.losses ?? 0,
+			勝率: calculateWinRate(item),
+			近30日票次: recentVotes,
+			近30日勝率: recentWinRate,
+			熱度: hotness,
+			波動率: calculateRecentVolatility(item),
+			趨勢: getRecentVolatilitySymbol(item),
+			近30日分數升幅: getRecentScoreIncrease(item),
+			加入時間: item.addedTime ? new Date(item.addedTime).toLocaleString('zh-TW') : null,
+			心情標籤: item.moods || [],
+			連結: item.links || [],
+			無效連結: item.invalidLinks || [],
+			是否凍結: !!item.frozen,
+			item: item
+		};
+		console.table(Object.fromEntries(Object.entries(info).filter(([k]) => k !== 'item')
+			.map(([k, v]) => [k, { 值: Array.isArray(v) ? v.join(' | ') : v }])));
+		return info;
+	};
 
 	function updateGamesList() {
 		const gamesList = document.getElementById('gamesList');
-		const gameIds = Object.keys(games);
-		gamesList.innerHTML = `<h3>現有遊戲 (${gameIds.length})</h3>`;
+		const gameIds = sortedGameIdsForList();
+		gamesList.innerHTML = `<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: nowrap; margin-bottom: 10px;">
+				<h3 style="margin: 0; white-space: nowrap;">現有遊戲 (${gameIds.length})</h3>
+				<div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+					<label for="gamesListSortSelect" style="white-space: nowrap;">排序：</label>
+					<select id="gamesListSortSelect" class="form-control" style="width: auto; max-width: 100%; min-width: 0; display: inline-block;" onchange="setGamesListSort(this.value)">
+						<option value="created" ${gamesListSort === 'created' ? 'selected' : ''}>依創建順序</option>
+						<option value="itemCount" ${gamesListSort === 'itemCount' ? 'selected' : ''}>依項目數</option>
+						<option value="name" ${gamesListSort === 'name' ? 'selected' : ''}>依遊戲名稱</option>
+						<option value="custom" ${gamesListSort === 'custom' ? 'selected' : ''}>自訂排序</option>
+					</select>
+				</div>
+			</div>`;
 		gameIds.forEach((gameId, index) => {
 			const game = games[gameId];
+			const linkCount = game.items.reduce((sum, item) => sum + (item.links ? item.links.length : 0), 0);
 			const gameItem = document.createElement('div');
 			gameItem.className = 'list-item';
+			gameItem.dataset.gameId = game.id;
+			gameItem.tabIndex = -1;
 			if (renamingGameId === game.id) {
 				gameItem.classList.add('editing');
 				gameItem.innerHTML = `
 					<div><input type="text" class="form-control" id="rename-input-${game.id}" value="${game.name}">
-					<small>項目數: ${game.items.length}</small></div>
+					<small>項目數: ${game.items.length} , 連結數: ${linkCount}</small></div>
 					<div style="display: flex; gap: 10px;">
 						<button class="btn btn-primary" onclick="saveGameRename('${game.id}')">儲存</button>
 						<button class="btn btn-gray" onclick="cancelGameRename()">取消</button>
@@ -2255,10 +3216,10 @@
 			} else {
 				gameItem.innerHTML = `
 					<div><div style="font-weight: bold; font-size: 1.2em;">${game.name}</div>
-					<small>項目數: ${game.items.length}</small></div>
+					<small>項目數: ${game.items.length} , 連結數: ${linkCount}</small></div>
 					<div style="display: flex; gap: 10px;">
-						<button class="btn btn-primary" onclick="moveGameUp('${game.id}')" ${index === 0 ? 'disabled' : ''}>上移</button>
-						<button class="btn btn-primary" onclick="moveGameDown('${game.id}')" ${index === gameIds.length - 1 ? 'disabled' : ''}>下移</button>
+						${gamesListSort === 'custom' ? `<button class="btn btn-primary" onclick="moveGameUp('${game.id}')" ${index === 0 ? 'disabled' : ''}>上移</button>
+						<button class="btn btn-primary" onclick="moveGameDown('${game.id}')" ${index === gameIds.length - 1 ? 'disabled' : ''}>下移</button>` : ''}
 						<button class="btn btn-warning" onclick="startRenameGame('${game.id}')">改名</button>
 						<button class="btn btn-info" onclick="editGame('${game.id}')">管理項目</button>
 						<button class="btn btn-orange" onclick="openCopyGameModal('${game.id}')">複製</button>
@@ -2266,6 +3227,7 @@
 					</div>`;
 			}
 			gamesList.appendChild(gameItem);
+			applyNewGameHighlight(gameItem, game.id);
 		});
 	}
 
@@ -2578,6 +3540,12 @@
 				savePlatformFilters();
 			}
 
+			// 清掉該遊戲統計頁保存（搜尋關鍵字/emoji/邏輯/排序）
+			if (statsFiltersByGame[gameId]) {
+				delete statsFiltersByGame[gameId];
+				localStorage.setItem('statsFiltersByGame', JSON.stringify(statsFiltersByGame));
+			}
+
 			saveGames();
 			updateGamesList();
 			updateGameSelect();
@@ -2592,10 +3560,7 @@
 		if (!rawText.trim()) { alert('請輸入項目資料'); return; }
 		const lines = rawText.split(/\r?\n/);
 		const game = games[selectedGameForEdit];
-		const scores = game.items.map(item => item.score);
-		const avgScore = game.items.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 1500;
-		const scoreStdDev = calculateStandardDeviation(scores);
-		const defaultScore = Math.ceil(avgScore - scoreStdDev);
+		const defaultScore = initialScoreForNewItems(game.items);
 		let addedCount = 0;
 		const errorLines = [];
 		for (let line of lines) {
@@ -3229,6 +4194,18 @@
 		if (e.target === this) closeCopyGameModal();
 	});
 
+	function openDataManageModal() {
+		document.getElementById('dataManageModal').classList.remove('hidden');
+	}
+
+	function closeDataManageModal() {
+		document.getElementById('dataManageModal').classList.add('hidden');
+	}
+
+	document.getElementById('dataManageModal').addEventListener('click', function(e) {
+		if (e.target === this) closeDataManageModal();
+	});
+
 	function searchOnWeb(itemId, site) {
 		const item = games[selectedGameForEdit].items.find(i => i.id === itemId);
 		if (item) {
@@ -3359,16 +4336,11 @@
 		document.querySelector('button[onclick="setMaxItems()"]').disabled = false;
 		document.querySelector('button[onclick="startGame()"]').disabled = false;
 		enableVotingMoodFilter();
-		const game = games[gameId];
-		const unfrozenItems = game.items.filter(item => !item.frozen);
-		document.getElementById('itemCount').max = unfrozenItems.length;
-		if (selectedItemCount > 0 && selectedItemCount <= unfrozenItems.length) {
-			document.getElementById('itemCount').value = selectedItemCount;
-		} else document.getElementById('itemCount').value = unfrozenItems.length;
+		applyVotingFiltersForCurrentGame();
+		applyModeItemCountToInput();
 		if (document.getElementById('votingArea').classList.contains('hidden')) {
 			voteHistory = []; document.getElementById('undoBtn').disabled = true;
 		}
-		createVotingMoodFilter();
 	}
 
 	function disableVotingMoodFilter() {
@@ -3383,7 +4355,7 @@
 
 	function updateItemCountMax() {
 		const gameId = document.getElementById('gameSelect').value;
-		if (!gameId) return;
+		if (!gameId || !games[gameId]) return;
 		let items = games[gameId].items;
 		const keyword = document.getElementById('keywordFilter').value;
 		const logic = document.getElementById('votingMoodLogic').value;
@@ -3421,15 +4393,15 @@
 			selectedMoodFilters.push(emoji);
 			button.classList.add('active');
 		}
-		localStorage.setItem('selectedMoodFilters', JSON.stringify(selectedMoodFilters));
+		saveVotingFiltersForCurrentGame();
 		updateItemCountMax();
 	}
 
 	function clearVotingFilters() {
+		/* 清空係有效值：保存空關鍵字+無 emoji 入當前遊戲，邏輯保留，切走切返仍係空 */
 		document.getElementById('keywordFilter').value = '';
-		localStorage.setItem('keywordFilter', '');
 		selectedMoodFilters = [];
-		localStorage.setItem('selectedMoodFilters', JSON.stringify(selectedMoodFilters));
+		saveVotingFiltersForCurrentGame();
 		createVotingMoodFilter();
 		updateItemCountMax();
 	}
@@ -3442,12 +4414,13 @@
 		filterItems();
 	}
 
-	function clearStatsFilters() {
+	function clearStatsFilters(reload = true) {
+		/* 清空係有效值：保存空關鍵字+無 emoji 入當前遊戲，邏輯同排序保留 */
 		document.getElementById('rankingSearch').value = '';
 		statsMoodFilters = [];
-		localStorage.setItem('statsMoodFilters', JSON.stringify(statsMoodFilters));
+		saveStatsFiltersForCurrentGame();
 		createStatsMoodFilter();
-		loadStats();
+		reload && loadStats(); // 只有需要時才載入
 	}
 
 	function createSettingsMoodFilter() {
@@ -3496,9 +4469,23 @@
 			if (!gameId) return;
 			currentGame = games[gameId];
 			updatePlatformFilterButtons();
-			currentGameExtractMode = document.getElementById('extractMode').value;
+			currentGameExtractMode = syncExtractModeFromDom();
 			const itemCount = parseInt(document.getElementById('itemCount').value);
-			selectedItemCount = itemCount;
+			if (!Number.isFinite(itemCount) || Math.abs(itemCount) < 4) {
+				alert('參賽項目數的絕對值至少為 4，請修改（負數代表反序篩選）');
+				return;
+			}
+			setModeItemCount(itemCount, currentGameExtractMode);
+			saveVotingFiltersForCurrentGame();
+			const reverseSelect = itemCount < 0;
+			const selectCount = Math.abs(itemCount);
+			// 負數兩端模式：由已排序陣列兩端合共取 count 項（頭端取 ceil、尾端取 floor；count>=總數取全部）
+			const takeBothEnds = (arr, count) => {
+				if (count >= arr.length) return [...arr];
+				const headCount = Math.ceil(count / 2);
+				const tailCount = count - headCount;
+				return [...arr.slice(0, headCount), ...arr.slice(arr.length - tailCount)];
+			};
 			let selectedItems = [...currentGame.items];
 			const keyword = document.getElementById('keywordFilter').value;
 			const logic = document.getElementById('votingMoodLogic').value;
@@ -3516,41 +4503,52 @@
 				case 'newest': selectedItems.sort((a, b) => b.addedTime - a.addedTime); break;
 				case 'uniform': {
 					const shuffled = [...selectedItems].sort(() => 0.5 - Math.random());
-					uniformPool = shuffled.slice(0, itemCount);
+					uniformPool = shuffled.slice(0, selectCount);
 					break;
 				}
 				case 'strongest': selectedItems = sortItemsByRank(selectedItems); break;
-				case 'weakest': selectedItems = sortItemsByRank(selectedItems).reverse(); break;
 				case 'middle': {
 					selectedItems = sortItemsByRank(selectedItems);
-					const totalItems = selectedItems.length;
-					const startIndex = Math.floor((totalItems - itemCount) / 2);
-					const endIndex = startIndex + itemCount;
-					selectedItems = selectedItems.slice(startIndex, endIndex);
+					if (reverseSelect) {
+						selectedItems = takeBothEnds(selectedItems, selectCount);
+					} else {
+						const totalItems = selectedItems.length;
+						const count = Math.min(selectCount, totalItems);
+						const startIndex = Math.floor((totalItems - count) / 2);
+						selectedItems = selectedItems.slice(startIndex, startIndex + count);
+					}
 					break;
 				}
 				case 'highestWinRate':
 					selectedItems.sort((a, b) => calculateWinRate(b) - calculateWinRate(a)); break;
-				case 'lowestWinRate':
-					selectedItems.sort((a, b) => calculateWinRate(a) - calculateWinRate(b)); break;
 				case 'middleWinRate':
-					selectedItems.sort((a, b) => {
-						const diffA = Math.abs(calculateWinRate(a) - 0.5);
-						const diffB = Math.abs(calculateWinRate(b) - 0.5);
-						return diffA - diffB;
-					});
-					selectedItems = selectedItems.slice(0, itemCount);
+					if (reverseSelect) {
+						selectedItems.sort((a, b) => calculateWinRate(b) - calculateWinRate(a));
+						selectedItems = takeBothEnds(selectedItems, selectCount);
+					} else {
+						selectedItems.sort((a, b) => {
+							const diffA = Math.abs(calculateWinRate(a) - 0.5);
+							const diffB = Math.abs(calculateWinRate(b) - 0.5);
+							return diffA - diffB;
+						});
+						selectedItems = selectedItems.slice(0, selectCount);
+					}
 					break;
 				case 'nearAverage': {
-					let totalScore = 0;
-					selectedItems.forEach(item => totalScore += item.score);
-					const avgScore = selectedItems.length > 0 ? totalScore / selectedItems.length : 1500;
-					selectedItems.sort((a, b) => {
-						const diffA = Math.abs(a.score - avgScore);
-						const diffB = Math.abs(b.score - avgScore);
-						return diffA - diffB;
-					});
-					selectedItems = selectedItems.slice(0, itemCount);
+					if (reverseSelect) {
+						selectedItems.sort((a, b) => b.score - a.score);
+						selectedItems = takeBothEnds(selectedItems, selectCount);
+					} else {
+						let totalScore = 0;
+						selectedItems.forEach(item => totalScore += item.score);
+						const avgScore = selectedItems.length > 0 ? totalScore / selectedItems.length : 1500;
+						selectedItems.sort((a, b) => {
+							const diffA = Math.abs(a.score - avgScore);
+							const diffB = Math.abs(b.score - avgScore);
+							return diffA - diffB;
+						});
+						selectedItems = selectedItems.slice(0, selectCount);
+					}
 					break;
 				}
 				case 'maxError':
@@ -3561,26 +4559,20 @@
 						if (errorA !== Infinity && errorB === Infinity) return 1;
 						return errorB - errorA;
 					});
-					selectedItems = selectedItems.slice(0, itemCount);
 					break;
 				case 'similarScore': {
 					selectedItems.sort((a, b) => a.score - b.score);
-					const maxStartIndex = selectedItems.length - itemCount;
+					const count = Math.min(selectCount, selectedItems.length);
+					const maxStartIndex = selectedItems.length - count;
 					const startIdx = Math.floor(Math.random() * (maxStartIndex + 1));
-					selectedItems = selectedItems.slice(startIdx, startIdx + itemCount);
+					selectedItems = selectedItems.slice(startIdx, startIdx + count);
 					break;
 				}
 				case 'leastVolatility':
 					selectedItems.sort((a, b) => calculateRecentVolatility(a) - calculateRecentVolatility(b));
-					selectedItems = selectedItems.slice(0, itemCount);
 					break;
 				case 'highestTrend':
 					selectedItems.sort((a, b) => calculateTrendValue(b) - calculateTrendValue(a));
-					selectedItems = selectedItems.slice(0, itemCount);
-					break;
-				case 'lowestTrend':
-					selectedItems.sort((a, b) => calculateTrendValue(a) - calculateTrendValue(b));
-					selectedItems = selectedItems.slice(0, itemCount);
 					break;
 				case 'monthlyHot': {
 					const symbolOrder = { '↑': 0, '≈': 1, '?': 2, '↓': 3 };
@@ -3592,7 +4584,6 @@
 						if (orderA !== orderB) return orderA - orderB;
 						return getRecentScoreIncrease(b) - getRecentScoreIncrease(a);
 					});
-					selectedItems = selectedItems.slice(0, itemCount);
 					break;
 				}
 				case 'highestHotness': {
@@ -3608,13 +4599,13 @@
 					break;
 				}
 				case 'quickConverge':
-					selectedItems = sortItemsByRank(selectedItems).slice(0, itemCount);
+					selectedItems = sortItemsByRank(selectedItems);
 					break;
 			}
-			activeItems = currentGameExtractMode === 'quickConverge' ? selectedItems :
-				currentGameExtractMode === 'uniform' ? uniformPool :
-				currentGameExtractMode === 'middle' || currentGameExtractMode === 'middleWinRate' || currentGameExtractMode === 'nearAverage' || currentGameExtractMode === 'maxError' || currentGameExtractMode === 'similarScore' || currentGameExtractMode === 'leastVolatility' ? selectedItems :
-				selectedItems.slice(0, itemCount);
+			activeItems = currentGameExtractMode === 'uniform' ? uniformPool :
+				currentGameExtractMode === 'middle' || currentGameExtractMode === 'middleWinRate' || currentGameExtractMode === 'nearAverage' || currentGameExtractMode === 'similarScore' ? selectedItems :
+				reverseSelect ? selectedItems.slice(-selectCount) :
+				selectedItems.slice(0, selectCount);
 			if (activeItems.length < 4) { alert('選擇的項目數不足 4 個'); return; }
 			
 			// ===== 輸出抽選池列表 =====
@@ -3644,6 +4635,8 @@
 			console.groupEnd();
 			// ===== 輸出結束 =====
 			
+			// 保存開始嗰刻嘅關鍵字快照作標題高亮；邏輯 not 時項目不含關鍵字，唔高亮
+			currentGameKeywords = parseHighlightKeywords(keyword, logic);
 			document.getElementById('currentPlayingGame').textContent = currentGame.name;
 			voteHistory = [];
 			updateGameStatusInfo();
@@ -3740,7 +4733,7 @@
 				logCurrentKValues();
 				positions.forEach(pos => {
 					if ((pos === 0 && lockedLeft) || (pos === 1 && lockedRight)) return;
-					document.getElementById(`option${pos + 1}Title`).textContent = currentPair[pos].name;
+					renderOptionTitle(document.getElementById(`option${pos + 1}Title`), currentPair[pos].name);
 					const link = getRandomValidLink(currentPair[pos]);
 					currentVideoLinks[pos] = link;
 					loadVideo(`video${pos + 1}Container`, link, pos + 1);
@@ -3774,7 +4767,7 @@
 				logCurrentKValues();
 				positions.forEach(pos => {
 					if ((pos === 0 && lockedLeft) || (pos === 1 && lockedRight)) return;
-					document.getElementById(`option${pos + 1}Title`).textContent = currentPair[pos].name;
+					renderOptionTitle(document.getElementById(`option${pos + 1}Title`), currentPair[pos].name);
 					const link = getRandomValidLink(currentPair[pos]);
 					currentVideoLinks[pos] = link;
 					loadVideo(`video${pos + 1}Container`, link, pos + 1);
@@ -3801,8 +4794,6 @@
 			'lastName': '名稱最後',
 			'newest': '最近加入',
 			'similarScore': '分數相近',
-			'weakest': '名次最低',
-			'lowestWinRate': '勝率最低',
 			'middle': '名次中段',
 			'nearAverage': '近平均分',
 			'middleWinRate': '勝率中段',
@@ -3810,7 +4801,6 @@
 			'highestWinRate': '勝率最高',
 			'leastVolatility': '波動最小',
 			'highestTrend': '升率最高',
-			'lowestTrend': '降率最高',
 			'monthlyHot': '趨勢最高',
 			'highestHotness': '熱度最高'
 		};
@@ -3857,11 +4847,11 @@
 			? formatElapsed(currentVoteStartTime - gameStartTime) : '00:00' ;
 		const cur = currentVoteStartTime !== null
 			? formatElapsed(now - currentVoteStartTime) : '00:00' ;
-		el.textContent = `${old} + ${cur}`;
+		el.textContent = `${old}+${cur}`;
 		/*
 		const cur = currentVoteStartTime !== null ? formatElapsed(now - currentVoteStartTime) : '00:00';
 		const total = gameStartTime !== null ? formatElapsed(now - gameStartTime) : '00:00';
-		el.textContent = `${cur} / ${total}`;
+		el.textContent = `${cur}/${total}`;
 		*/
 	}
 
@@ -3978,13 +4968,58 @@
 			statsMoodFilters.push(emoji);
 			button.classList.add('active');
 		}
-		localStorage.setItem('statsMoodFilters', JSON.stringify(statsMoodFilters));
+		saveStatsFiltersForCurrentGame();
 		loadStats();
+	}
+
+	/* 關鍵字高亮共用（投票標題 bak366 + 統計排行榜 bak371）：
+	 * 解析：空白拆多關鍵字、轉小寫、去重、長優先；邏輯 not 或無關鍵字回空陣列。
+	 * 渲染：用 DOM 文字節點 + <mark> 建立，標題特殊字符自動跳脫，唔會注入；
+	 * 關鍵字當普通文字比對（唔用正則），大小寫不敏感，保留原文；
+	 * 重疊時長關鍵字優先，唔會巢狀標記。 */
+	function parseHighlightKeywords(text, logic) {
+		if (logic === 'not' || !text) return [];
+		return [...new Set(String(text).toLowerCase().trim().split(/\s+/).filter(k => k.length > 0))]
+			.sort((a, b) => b.length - a.length);
+	}
+	function renderHighlightedTitle(el, name, keywords) {
+		if (!el) return;
+		const text = name ?? '';
+		if (!keywords || !keywords.length) { el.textContent = text; return; }
+		const lower = text.toLowerCase();
+		const frag = document.createDocumentFragment();
+		let i = 0, plainStart = 0;
+		while (i < text.length) {
+			const kw = keywords.find(k => lower.startsWith(k, i));
+			if (kw) {
+				if (plainStart < i) frag.appendChild(document.createTextNode(text.slice(plainStart, i)));
+				const mark = document.createElement('mark');
+				mark.className = 'keyword-highlight';
+				mark.textContent = text.slice(i, i + kw.length);
+				frag.appendChild(mark);
+				i += kw.length;
+				plainStart = i;
+			} else {
+				i++;
+			}
+		}
+		if (plainStart < text.length) frag.appendChild(document.createTextNode(text.slice(plainStart)));
+		el.replaceChildren(frag);
+	}
+	/* 投票標題高亮：以開始遊戲嗰刻保存嘅關鍵字快照為準 */
+	function renderOptionTitle(el, name) {
+		renderHighlightedTitle(el, name, currentGameKeywords);
+	}
+	/* 統計排行榜高亮關鍵字：用統計頁自己當前搜尋字+邏輯，唔用投票快照 */
+	function currentStatsHighlightKeywords() {
+		return parseHighlightKeywords(
+			document.getElementById('rankingSearch')?.value ?? '',
+			document.getElementById('statsMoodLogic')?.value || statsMoodLogic);
 	}
 
 	function loadBothVideos() {
 		['option1Title', 'option2Title'].forEach((id, idx) =>
-			document.getElementById(id).textContent = currentPair[idx].name);
+			renderOptionTitle(document.getElementById(id), currentPair[idx].name));
 		[0, 1].forEach(idx => {
 			const link = getRandomValidLink(currentPair[idx]);
 			currentVideoLinks[idx] = link;
@@ -4002,7 +5037,7 @@
 		}
 		const buttons = `
 			<button class="invalid-btn ${isInvalid ? 'active' : ''}" onclick="toggleInvalidLink(${playerNum})" title="標記為無效連結">⚠️</button>
-			<button class="reload-btn" onclick="reloadVideo(${playerNum})" title="更換影片來源">
+			<button class="reload-btn" onclick="reloadVideo(${playerNum})" title="更換來源">
 				<svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
 			</button>`;
 		if (link.includes('bilibili.com')) {
@@ -4176,6 +5211,7 @@
 			item1.scoreHistory.push({ timestamp, score: newScore1, error: errorAfter1 });
 			item2.scoreHistory.push({ timestamp, score: newScore2, error: errorAfter2 });
 			currentGame.votes.push({ timestamp: Date.now(), item1: currentPair[0].id, item2: currentPair[1].id, value: sliderValue });
+			adjustVotesSinceStatsExport(1);
 			saveGames();
 			// ===== 投票後除錯輸出：分數變化與誤差變化 =====
 			console.log(
@@ -4254,13 +5290,14 @@
 			if (item1.scoreHistory && item1.scoreHistory.length > 0) item1.scoreHistory.pop();
 			if (item2.scoreHistory && item2.scoreHistory.length > 0) item2.scoreHistory.pop();
 			item1.votes--; item2.votes--;
+			adjustVotesSinceStatsExport(-1);
 			saveGames();
 			document.getElementById('currentVoteCount').textContent = voteHistory.length;
 			currentPair = lastVote.pair;
 			// ★ 決定配對後立即輸出 K 值
 			logCurrentKValues();
 			['option1Title', 'option2Title'].forEach((id, idx) =>
-				document.getElementById(id).textContent = currentPair[idx].name);
+				renderOptionTitle(document.getElementById(id), currentPair[idx].name));
 			[0, 1].forEach(idx => {
 				const link = getRandomValidLink(currentPair[idx]);
 				currentVideoLinks[idx] = link;
@@ -4287,28 +5324,39 @@
 		});
 		if (currentValue) select.value = currentValue;
 	}
+	
+	function setSortStatus(state) {
+		const dot = document.getElementById('sortStatusDot');
+		if (!dot) return;
+		dot.dataset.status = state || 'idle';   // 'pending' / 'done' / 'idle'
+	}
 
 	function searchRanking() {
 		const searchText = document.getElementById('rankingSearch').value.toLowerCase();
+		const logic = document.getElementById('statsMoodLogic').value;
+		const keywords = searchText.split(/\s+/).filter(k => k.length > 0);
+		/* 高亮關鍵字只解析一次；簽名同上次一樣就唔逐行重繪標題 */
+		const highlightKeywords = parseHighlightKeywords(searchText, logic);
+		const highlightSignature = logic + '\u0000' + highlightKeywords.join('\u0000');
+		const rankingListEl = document.getElementById('rankingList');
+		const needHighlight = rankingListEl.dataset.highlightSignature !== highlightSignature;
+		if (needHighlight) rankingListEl.dataset.highlightSignature = highlightSignature;
 		const rankingItems = document.querySelectorAll('#rankingList .list-item');
 		let visibleCount = 0;
 		rankingItems.forEach(item => {
 			const itemName = item.querySelector('.item-name');
 			if (itemName) {
 				let isVisible = true;
-				if (searchText) {
-					const keywords = searchText.split(/\s+/).filter(k => k.length > 0);
-					if (keywords.length > 0) {
-						const itemNameText = itemName.textContent.toLowerCase();
-						const logic = document.getElementById('statsMoodLogic').value;
-						switch (logic) {
-							case 'and': isVisible = keywords.every(k => itemNameText.includes(k)); break;
-							case 'or': isVisible = keywords.some(k => itemNameText.includes(k)); break;
-							case 'not': isVisible = !keywords.some(k => itemNameText.includes(k)); break;
-							default: isVisible = keywords.some(k => itemNameText.includes(k));
-						}
+				if (keywords.length > 0) {
+					const itemNameText = itemName.textContent.toLowerCase();
+					switch (logic) {
+						case 'and': isVisible = keywords.every(k => itemNameText.includes(k)); break;
+						case 'or': isVisible = keywords.some(k => itemNameText.includes(k)); break;
+						case 'not': isVisible = !keywords.some(k => itemNameText.includes(k)); break;
+						default: isVisible = keywords.some(k => itemNameText.includes(k));
 					}
 				}
+				if (needHighlight) renderHighlightedTitle(itemName, itemName.textContent, highlightKeywords);
 				item.style.display = isVisible ? '' : 'none';
 				if (isVisible) visibleCount++;
 			}
@@ -4355,12 +5403,25 @@
 		return Math.sqrt(avgSquareDiff);
 	}
 
+	// 新項目初始分數：現有有票項目 μ - σ（向上取整，與手動新增原有算法一致）；
+	// μ、σ 只計票次 > 0 的項目（票次 0 視為新項目，不入基準）；
+	// 有票項目少於 2 項或分數異常時維持 1500。
+	function initialScoreForNewItems(existingItems) {
+		if (!existingItems) return 1500;
+		const scores = existingItems.filter(item => item.votes > 0).map(item => item.score);
+		if (scores.length < 2) return 1500;
+		if (scores.some(score => !Number.isFinite(score))) return 1500;
+		const mean = scores.reduce((sum, score) => sum + score, 0) / scores.length;
+		return Math.ceil(mean - calculateStandardDeviation(scores));
+	}
+
 	function toggleScoreChart(itemId) {
 		const rankingItem = document.getElementById(`ranking-item-${itemId}`);
 		if (!rankingItem) return;
 		const chartContainer = rankingItem.querySelector('.score-chart-container');
 		if (!chartContainer) return;
 		if (expandedItemIds.includes(itemId)) {
+			destroyExpandedChart(itemId);          // ← 新增：收起時銷毀
 			chartContainer.style.display = 'none';
 			chartContainer.innerHTML = '';
 			rankingItem.classList.remove('expanded');
@@ -4372,126 +5433,315 @@
 		expandedItemIds.push(itemId);
 		localStorage.setItem('expandedItemIds', JSON.stringify(expandedItemIds));
 		chartContainer.style.display = 'block';
-		renderScoreChart(itemId, chartContainer);
+		renderScoreChart(itemId, chartContainer);  // 走懶加載登記
+	}
+
+	/* ===== 名次變化圖：歷史名次推算（事件掃描 + 快取） =====
+	 * 每個時間點的名次 = 當時分數高於該項目的項目數 + 1（同分並列同名次）。
+	 * 當時分數取該時間之前最近一次 scoreHistory 紀錄；未有紀錄的項目不計入。
+	 * 快取以全榜歷史紀錄的指紋（項目數、紀錄總數、時間與分數的雜湊）判斷失效：
+	 * 投票、編輯、增減、匯入、跨分頁同步只要改動歷史紀錄，指紋即變、自動重建，
+	 * 不依賴各操作有否主動通知，確保不用舊數據。 */
+	let rankHistoryCache = { key: null, events: null };
+
+	function getRankHistoryEvents(game) {
+		let total = 0;
+		let hash1 = 0, hash2 = 0;
+		(game.items || []).forEach(item => {
+			const hist = item.scoreHistory || [];
+			total += hist.length;
+			for (let i = 0; i < hist.length; i++) {
+				const ts = hist[i].timestamp || 0;
+				const sc = Math.round((hist[i].score || 0) * 1000);
+				hash1 = (Math.imul(hash1 ^ (ts % 1000000007), 31) + sc) | 0;
+				hash2 = (Math.imul(hash2 ^ Math.floor(ts / 1000), 37) + (sc ^ i)) | 0;
+			}
+		});
+		const key = `${game.id}|${(game.items || []).length}|${total}|${hash1}|${hash2}`;
+		if (rankHistoryCache.key === key && rankHistoryCache.events) return rankHistoryCache.events;
+		const events = [];
+		let seq = 0;
+		(game.items || []).forEach(item => {
+			(item.scoreHistory || []).forEach(record => {
+				events.push({ ts: record.timestamp || 0, id: item.id, score: record.score, seq: seq++ });
+			});
+		});
+		events.sort((a, b) => (a.ts - b.ts) || (a.seq - b.seq));
+		rankHistoryCache = { key, events };
+		return events;
+	}
+
+	function computeRankHistory(game, item, timestamps, scores) {
+		const events = getRankHistoryEvents(game);
+		const currentScores = new Map(); // itemId -> 當時分數（未有紀錄者不在其中）
+		let ei = 0;
+		const ranks = [];
+		for (let i = 0; i < timestamps.length; i++) {
+			while (ei < events.length && events[ei].ts <= timestamps[i]) {
+				currentScores.set(events[ei].id, events[ei].score);
+				ei++;
+			}
+			let rank = 1;
+			currentScores.forEach((score, id) => {
+				if (id !== item.id && score > scores[i]) rank++;
+			});
+			ranks.push(rank);
+		}
+		return ranks;
 	}
 
 	function renderScoreChart(itemId, chartContainer) {
+		destroyExpandedChart(itemId);              // 先清同 id 的舊實例／待辦
 		const gameId = document.getElementById('statsGameSelect').value;
 		if (!gameId) return;
 		const game = games[gameId];
-		const item = game.items.find(i => i.id === itemId);
+		const item = game && game.items.find(i => i.id === itemId);
 		if (!item || !item.scoreHistory || !item.scoreHistory.length) {
 			chartContainer.innerHTML = '<div class="no-history-data">沒有歷史數據</div>';
 			return;
 		}
-		const canvas = document.createElement('canvas');
-		canvas.className = 'score-chart';
-		chartContainer.innerHTML = '';
-		chartContainer.appendChild(canvas);
-		const ctx = canvas.getContext('2d');
-		const processedData = processScoreHistory(item.scoreHistory);
-		const labels = processedData.labels;
-		const data = processedData.data;
-		const errors = processedData.errors;
-		new Chart(ctx, {
-			type: 'line',
-			data: {
-				labels: labels,
-				datasets: [
-					{
-						label: `分數變化`,
-						data: data,
-						borderColor: '#667eea',
-						backgroundColor: '#667eea',
-						borderWidth: 2,
-						fill: false,
-						pointRadius: 3,
-						pointHoverRadius: 5,
-						tension: 0
+		chartContainer.innerHTML =
+			'<div class="expanded-charts">' +
+				'<div class="expanded-chart-half">' +
+					'<div class="expanded-chart-title">分數變化</div>' +
+					'<div class="expanded-chart-canvas-wrap"><canvas class="score-chart"></canvas></div>' +
+				'</div>' +
+				'<div class="expanded-chart-half">' +
+					'<div class="expanded-chart-title">名次變化</div>' +
+					'<div class="expanded-chart-canvas-wrap"><canvas class="rank-chart"></canvas></div>' +
+				'</div>' +
+			'</div>';
+		const wrapper = chartContainer.querySelector('.expanded-charts');
+		const scoreCanvas = chartContainer.querySelector('.score-chart');
+		const rankCanvas = chartContainer.querySelector('.rank-chart');
+
+		registerLazyChart(itemId, wrapper, () => {
+			// 繪圖一刻重新讀取最新數據，避免懶載入期間數據已變動
+			const freshGame = games[gameId];
+			const freshItem = freshGame && freshGame.items.find(i => i.id === itemId);
+			if (!freshItem || !freshItem.scoreHistory || !freshItem.scoreHistory.length) return null;
+			const processedData = processScoreHistory(freshItem.scoreHistory);
+			const labels = processedData.labels;
+			const data = processedData.data;
+			const errors = processedData.errors;
+			const ranks = computeRankHistory(freshGame, freshItem, processedData.timestamps, data);
+			const xScale = {
+				title: { display: true, text: '日期', font: { size: 11 } },
+				ticks: {
+					callback: function(value, index, values) {
+						const label = this.getLabelForValue(value);
+						if (Array.isArray(label)) return label;
+						return label;
 					},
-					{
-						label: '誤差上界',
-						data: data.map((score, index) => score + (errors[index] || Infinity)),
-						borderColor: 'rgba(255, 99, 132, 0.3)',
-						backgroundColor: 'rgba(255, 99, 132, 0.1)',
-						borderWidth: 1,
-						fill: '-1',
-						pointRadius: 0,
-						pointHoverRadius: 0,
-						tension: 0
-					},
-					{
-						label: '誤差下界',
-						data: data.map((score, index) => score - (errors[index] || Infinity)),
-						borderColor: 'rgba(255, 99, 132, 0.3)',
-						backgroundColor: 'rgba(255, 99, 132, 0.1)',
-						borderWidth: 1,
-						fill: '-2',
-						pointRadius: 0,
-						pointHoverRadius: 0,
-						tension: 0
-					}
-				]
-			},
-			options: {
-				responsive: true,
-				maintainAspectRatio: false,
-				layout: { padding: { left: 20 } },
-				scales: {
-					y: { beginAtZero: false, title: { display: false } },
-					x: {
-						title: { display: true, text: '日期' },
-						ticks: {
-							callback: function(value, index, values) {
-								const label = this.getLabelForValue(value);
-								if (Array.isArray(label)) return label;
-								return label;
-							},
-							maxRotation: 0,
-							autoSkip: true
+					maxRotation: 0,
+					autoSkip: true,
+					font: { size: 10 }
+				}
+			};
+			const tooltipTitle = {
+				title: function(tooltipItems) {
+					const label = tooltipItems[0].label;
+					if (Array.isArray(label)) return label.join(' ');
+					return label;
+				}
+			};
+			const scoreChart = new Chart(scoreCanvas.getContext('2d'), {
+				type: 'line',
+				data: {
+					labels: labels,
+					datasets: [
+						{
+							label: `分數變化`,
+							data: data,
+							borderColor: '#667eea',
+							backgroundColor: '#667eea',
+							borderWidth: 2,
+							fill: false,
+							pointRadius: 3,
+							pointHoverRadius: 5,
+							tension: 0
+						},
+						{
+							label: '誤差上界',
+							data: data.map((score, index) => score + (errors[index] || Infinity)),
+							borderColor: 'rgba(255, 99, 132, 0.3)',
+							backgroundColor: 'rgba(255, 99, 132, 0.1)',
+							borderWidth: 1,
+							fill: '-1',
+							pointRadius: 0,
+							pointHoverRadius: 0,
+							tension: 0
+						},
+						{
+							label: '誤差下界',
+							data: data.map((score, index) => score - (errors[index] || Infinity)),
+							borderColor: 'rgba(255, 99, 132, 0.3)',
+							backgroundColor: 'rgba(255, 99, 132, 0.1)',
+							borderWidth: 1,
+							fill: '-2',
+							pointRadius: 0,
+							pointHoverRadius: 0,
+							tension: 0
 						}
+					]
+				},
+				options: {
+					responsive: true,
+					maintainAspectRatio: false,
+					layout: { padding: { left: 20 } },
+					scales: {
+						y: { beginAtZero: false, title: { display: false }, ticks: { font: { size: 10 } } },
+						x: xScale
+					},
+					plugins: {
+						title: { display: false },
+						legend: { display: true, labels: { boxWidth: 10, font: { size: 10 } } },
+						tooltip: { callbacks: tooltipTitle }
 					}
 				},
-				plugins: {
-					title: { display: true, text: `${item.name} 分數變化趨勢` },
-					legend: { display: true },
-					tooltip: {
-						callbacks: {
-							title: function(tooltipItems) {
-								const label = tooltipItems[0].label;
-								if (Array.isArray(label)) return label.join(' ');
-								return label;
-							}
-						}
+				plugins: [{
+					id: 'rotatedYAxisTitle',
+					afterDraw: (chart) => {
+						const ctx = chart.ctx;
+						const yScale = chart.scales.y;
+						if (!yScale) return;
+						ctx.save();
+						const x = yScale.left - 10;
+						const y = yScale.top + (yScale.height / 2) - 12;
+						ctx.translate(x, y);
+						ctx.rotate(0);
+						ctx.font = 'bold 12px sans-serif';
+						ctx.fillStyle = '#666';
+						ctx.textAlign = 'center';
+						ctx.textBaseline = 'middle';
+						ctx.fillText('分', 0, 0);
+						ctx.fillText('數', 0, 20);
+						ctx.restore();
 					}
+				}]
+			});
+			// 名次圖縱軸用 log10(名次)：高名次區間闊、低名次區間窄；刻度標籤顯示實際名次
+			const rankLogData = ranks.map(r => Math.log10(r));
+			const minRank = Math.min(...ranks);
+			const maxRank = Math.max(...ranks);
+			const logPad = Math.max(0.08, (Math.log10(maxRank) - Math.log10(minRank)) * 0.08);
+			let rankAxisMin = Math.log10(minRank) - logPad;
+			let rankAxisMax = Math.log10(maxRank) + logPad;
+			// 刻度只顯示標準序列 1,2,3,5,10,20,30,50,100,...（每十進位 1/2/3/5），
+			// 唔補最小/最大名次、唔逐整數，避免非標準刻度同標準刻度擠埋重疊
+			const standardRankTicks = [];
+			for (let exp = 0; Math.pow(10, exp) <= Math.max(maxRank * 10, 10); exp++) {
+				[1, 2, 3, 5].forEach(m => standardRankTicks.push(m * Math.pow(10, exp)));
+			}
+			let rankTickRanks = standardRankTicks.filter(r => {
+				const v = Math.log10(r);
+				return v >= rankAxisMin - 1e-9 && v <= rankAxisMax + 1e-9;
+			});
+			if (rankTickRanks.length < 2) {
+				// 範圍太窄得一個甚至零個標準刻度（例如單點）：擴軸到最近嘅標準刻度，
+				// 等至少有兩個刻度可讀，仍然唔加非標準刻度
+				const below = [...standardRankTicks].reverse().find(r => r < minRank);
+				const above = standardRankTicks.find(r => r > maxRank);
+				if (below) rankAxisMin = Math.min(rankAxisMin, Math.log10(below) - 0.02);
+				if (above) rankAxisMax = Math.max(rankAxisMax, Math.log10(above) + 0.02);
+				rankTickRanks = standardRankTicks.filter(r => {
+					const v = Math.log10(r);
+					return v >= rankAxisMin - 1e-9 && v <= rankAxisMax + 1e-9;
+				});
+			}
+			// 圖太矮/範圍太大令標籤擠埋時，依次抽走 3 系、2 系刻度（仍只剩標準序列），
+			// 保證標籤間距唔重疊；桌面高度一般唔會觸發
+			const rankPlotHeight = Math.max(80, (rankCanvas.clientHeight || 280) - 60);
+			const minTickGapPx = ticks => {
+				let gap = Infinity;
+				for (let i = 1; i < ticks.length; i++) {
+					gap = Math.min(gap, (Math.log10(ticks[i]) - Math.log10(ticks[i - 1]))
+						/ (rankAxisMax - rankAxisMin) * rankPlotHeight);
 				}
-			},
-			plugins: [{
-				id: 'rotatedYAxisTitle',
-				afterDraw: (chart) => {
-					const ctx = chart.ctx;
-					const yScale = chart.scales.y;
-					if (!yScale) return;
-					ctx.save();
-					const x = yScale.left - 10;
-					const y = yScale.top + (yScale.height / 2) - 12;
-					ctx.translate(x, y);
-					ctx.rotate(0);
-					ctx.font = 'bold 12px sans-serif';
-					ctx.fillStyle = '#666';
-					ctx.textAlign = 'center';
-					ctx.textBaseline = 'middle';
-					ctx.fillText('分', 0, 0);
-					ctx.fillText('數', 0, 20);
-					ctx.restore();
-				}
-			}]
+				return gap;
+			};
+			for (const drop of [3, 2]) {
+				if (minTickGapPx(rankTickRanks) >= 10.5) break;
+				rankTickRanks = rankTickRanks.filter(r => {
+					const m = r / Math.pow(10, Math.floor(Math.log10(r)));
+					return Math.round(m) !== drop;
+				});
+			}
+			const rankChart = new Chart(rankCanvas.getContext('2d'), {
+				type: 'line',
+				data: {
+					labels: labels,
+					datasets: [
+						{
+							label: `名次變化`,
+							data: rankLogData,
+							borderColor: '#38a169',
+							backgroundColor: '#38a169',
+							borderWidth: 2,
+							fill: false,
+							pointRadius: 3,
+							pointHoverRadius: 5,
+							tension: 0
+						}
+					]
+				},
+				options: {
+					responsive: true,
+					maintainAspectRatio: false,
+					layout: { padding: { left: 20 } },
+					scales: {
+						y: {
+							reverse: true,
+							min: rankAxisMin,
+							max: rankAxisMax,
+							title: { display: false },
+							afterBuildTicks: (axis) => {
+								axis.ticks = rankTickRanks.map(r => ({ value: Math.log10(r) }));
+							},
+							ticks: {
+								font: { size: 10 },
+								callback: (value) => Math.round(Math.pow(10, value))
+							}
+						},
+						x: xScale
+					},
+					plugins: {
+						title: { display: false },
+						legend: { display: true, labels: { boxWidth: 10, font: { size: 10 } } },
+						tooltip: { callbacks: {
+							title: tooltipTitle.title,
+							label: (context) => `名次變化: ${ranks[context.dataIndex]}`
+						} }
+					}
+				},
+				plugins: [{
+					id: 'rotatedRankYAxisTitle',
+					afterDraw: (chart) => {
+						const ctx = chart.ctx;
+						const yScale = chart.scales.y;
+						if (!yScale) return;
+						ctx.save();
+						const x = yScale.left - 10;
+						const y = yScale.top + (yScale.height / 2) - 12;
+						ctx.translate(x, y);
+						ctx.rotate(0);
+						ctx.font = 'bold 12px sans-serif';
+						ctx.fillStyle = '#666';
+						ctx.textAlign = 'center';
+						ctx.textBaseline = 'middle';
+						ctx.fillText('名', 0, 0);
+						ctx.fillText('次', 0, 20);
+						ctx.restore();
+					}
+				}]
+			});
+			return [scoreChart, rankChart];
 		});
 	}
 
 	function processScoreHistory(scoreHistory) {
 		if (!scoreHistory || scoreHistory.length === 0) {
-			return { labels: [], data: [], errors: [] };
+			return { labels: [], data: [], errors: [], timestamps: [] };
 		}
 		const groupedByDate = {};
 		scoreHistory.forEach(record => {
@@ -4507,6 +5757,7 @@
 		const labels = [];
 		const data = [];
 		const errors = [];
+		const timestamps = [];
 		dates.forEach((date, index) => {
 			const records = groupedByDate[date];
 			if (index < dates.length - 1) {
@@ -4514,6 +5765,7 @@
 				labels.push(date);
 				data.push(lastRecord.score);
 				errors.push(lastRecord.error || Infinity);
+				timestamps.push(lastRecord.timestamp);
 			} else {
 				records.forEach(record => {
 					const time = new Date(record.timestamp);
@@ -4524,15 +5776,17 @@
 					labels.push([date, timeString]);
 					data.push(record.score);
 					errors.push(record.error || Infinity);
+					timestamps.push(record.timestamp);
 				});
 			}
 		});
-		return { labels, data, errors };
+		return { labels, data, errors, timestamps };
 	}
 
 	function collapseAllCharts() {
 		expandedItemIds = [];
 		localStorage.setItem('expandedItemIds', JSON.stringify(expandedItemIds));
+		// destroyAllExpandedCharts();   // ← 新增：收起時清光實例
 		loadStats();
 	}
 
@@ -4556,13 +5810,10 @@
 			'趨勢最高：近30日 最顯著上升的 [參賽項目數] 項, 隨機對決.',
 			'升率最高：近30日 最穩定上升的 [參賽項目數] 項, 隨機對決.',
 			'波動最小：近30日 波動最小的 [參賽項目數] 項, 隨機對決.',
-			'降率最高：近30日 最穩定下降的 [參賽項目數] 項, 隨機對決.',
 			'均勻隨機：隨機取 [參賽項目數] 項, 隨機對決.',
 			'名次中段：排名中段 [參賽項目數] 項, 隨機對決.',
-			'名次最低：排名尾段 [參賽項目數] 項, 隨機對決.',
 			'勝率最高：加權勝率最高的 [參賽項目數] 項, 隨機對決.',
 			'勝率中段：加權勝率最按近50%的 [參賽項目數] 項, 隨機對決.',
-			'勝率最低：加權勝率最低的 [參賽項目數] 項, 隨機對決.',
 			'近平均分：最按近平均分的 [參賽項目數] 項, 隨機對決.',
 			'最少票次：總票次最少的 [參賽項目數] 項, 隨機對決.',
 			'最大誤差：誤差最大的 [參賽項目數] 項, 隨機對決.',
@@ -5522,19 +6773,61 @@
 		itemPositions = {};
 	}
 
-	function loadStats() {
+	function captureStatsCenterItem() {
+		const rankingList = document.getElementById('rankingList');
+		if (!rankingList) { statsCenterItemId = null; return; }
+		const items = rankingList.querySelectorAll('.ranking-item:not(.ranking-separator)');
+		if (items.length === 0) { statsCenterItemId = null; return; }
+		const viewCenter = window.innerHeight / 2;
+		let best = null, bestDist = Infinity;
+		items.forEach(el => {
+			const rect = el.getBoundingClientRect();
+			// 只考慮目前在視口內的可見項目
+			if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+			if (rect.width === 0 && rect.height === 0) return;
+			const center = rect.top + rect.height / 2;
+			const dist = Math.abs(center - viewCenter);
+			if (dist < bestDist) { bestDist = dist; best = el; }
+		});
+		statsCenterItemId = best ? best.id.replace('ranking-item-', '') : null;
+	}
+
+	function restoreStatsCenterItem() {
+		if (!statsCenterItemId) return;
+		const el = document.getElementById(`ranking-item-${statsCenterItemId}`);
+		if (!el) { statsCenterItemId = null; return; }
+		const rect = el.getBoundingClientRect();
+		if (rect.width === 0 && rect.height === 0) return;   // 被篩掉 / 隱藏
+		const viewCenter = window.innerHeight / 2;
+		const elCenter = rect.top + rect.height / 2;
+		const delta = elCenter - viewCenter;
+		if (Math.abs(delta) > 1) {
+			window.scrollTo({ top: window.scrollY + delta, behavior: 'auto' });
+		}
+	}
+
+	function loadStats(onDone) {
 		const startTime = Date.now();
+		setSortStatus('pending');
+		/* 先還原該遊戲自己保存嘅搜尋關鍵字/emoji/邏輯/排序，再按還原值渲染 */
+		applyStatsFiltersForCurrentGame();
 		const gameId = document.getElementById('statsGameSelect').value;
 		selectedGameId = gameId;
 		localStorage.setItem('selectedGameId', selectedGameId);
 		if (!gameId) {
 			document.getElementById('statsContent').classList.add('hidden');
+			destroyAllExpandedCharts();
+			setSortStatus('idle');
+			if (typeof onDone === 'function') onDone();
 			return;
 		}
 		const game = games[gameId];
 		document.getElementById('statsContent').classList.remove('hidden');
 		if (!game.items || game.items.length == 0) {
+			destroyAllExpandedCharts();
 			showEmptyStats();
+			setSortStatus('idle');
+			if (typeof onDone === 'function') onDone();
 			return;
 		}
 		const stats = calculateBasicStats(game);
@@ -5554,9 +6847,15 @@
 					updateFloatButtons();
 					restoreSearchState();
 					restoreExpandedCharts();
+					setSortStatus('done');
+					if (pendingStatsCenterRestore) {
+						pendingStatsCenterRestore = false;
+						restoreStatsCenterItem();
+					}
 					console.log(`loadStats 第 4 階段耗時: ${Date.now() - phase4Start}ms`);
 					console.log(`loadStats 總耗時（含非同步）: ${Date.now() - startTime}ms`);
 					loadStatsTimer = null;
+					if (typeof onDone === 'function') onDone();   // ← 新增
 				}, 0);
 			}, 0);
 		}, 0);
@@ -5772,10 +7071,27 @@ ${item2Name}
 		const trendSymbolMap = new Map();
 		const recentVotesMap = new Map();
 		const recentWinRateMap = new Map();
+		// 一次過掃描全部投票紀錄，累計每項近 30 日票數同勝場，
+		// 取代逐項呼叫 calculateRecentVotes/calculateRecentWinRate（每項掃一次全部投票）。
+		const recentCutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+		const recentAgg = new Map();
+		if (game.votes) {
+			game.votes.forEach(vote => {
+				if (vote.timestamp < recentCutoff) return;
+				let a = recentAgg.get(vote.item1);
+				if (!a) { a = { votes: 0, wins: 0 }; recentAgg.set(vote.item1, a); }
+				a.votes++; a.wins += 1 - vote.value / 100;
+				if (vote.item2 === vote.item1) return;
+				let b = recentAgg.get(vote.item2);
+				if (!b) { b = { votes: 0, wins: 0 }; recentAgg.set(vote.item2, b); }
+				b.votes++; b.wins += vote.value / 100;
+			});
+		}
 		game.items.forEach(item => {
-			const recentVotes = calculateRecentVotes(item.id, game, 30) || 0;
+			const agg = recentAgg.get(item.id);
+			const recentVotes = agg ? agg.votes : 0;
 			recentVotesMap.set(item.id, recentVotes);
-			const recentWinRate = calculateRecentWinRate(item.id, game, 30);
+			const recentWinRate = agg && agg.votes > 0 ? agg.wins / agg.votes : null;
 			const effectiveWinRate = recentWinRate !== null ? recentWinRate : 0.5;
 			recentWinRateMap.set(item.id, effectiveWinRate);
 			const hotness = item.score * ((recentVotes || 0.5) / 30) * effectiveWinRate;
@@ -5920,6 +7236,12 @@ ${item2Name}
 
 	function renderRankingItems(sortedItems, game, stats, sortBy, precomputedMaps) {
 		const rankingList = document.getElementById('rankingList');
+		/* 排行榜標題高亮：關鍵字只解析一次，成批行共用 */
+		const highlightKeywords = currentStatsHighlightKeywords();
+		rankingList.dataset.highlightSignature =
+			(document.getElementById('statsMoodLogic')?.value || statsMoodLogic)
+			+ '\u0000' + highlightKeywords.join('\u0000');
+		destroyAllExpandedCharts();   // ← 新增：先銷毀 Chart，再清 DOM（同一幀）
 		rankingList.innerHTML = '';
 		const allItemsRanked = sortItemsByRank(game.items);
 		const rankMap = new Map();
@@ -5980,7 +7302,7 @@ ${item2Name}
 						<span style="font-size: 1.2em; font-weight: bold; color: var(--primary); width: 3em; margin-right: 20px;">
 							#${displayRank}
 						</span>
-						<span class="item-name" style="flex: 1; font-size: 1.0em; font-weight: bold;">${item.name}</span>
+						<span class="item-name" style="flex: 1; font-size: 1.0em; font-weight: bold;"></span>
 						<div style="display: flex; align-items: center;">
 							${moodDisplay}
 							<span style="font-size: 1.0em; color: hsl(180,100%,40%);">
@@ -5994,6 +7316,7 @@ ${item2Name}
 					</div>
 					<div class="score-chart-container" style="display: none;"></div>
 				</div>`;
+			renderHighlightedTitle(rankingItem.querySelector('.item-name'), item.name, highlightKeywords);
 			rankingItem.onclick = function() { toggleScoreChart(item.id); };
 			rankingItem.addEventListener('contextmenu', function(e) {
 				e.preventDefault();
@@ -6108,12 +7431,46 @@ ${item2Name}
 		}
 	}
 
+	/* 浮動掣文字自動放大（紅色分隔線標籤＋綠色箭嘴）：量度實際渲染闊高，縮放到啱啱好入圓圈。
+	   圓直徑 30px，目標文字闊 ≤23px、高 ≤22px（四邊留邊距，唔貼邊唔出界），
+	   字體上限 21px（單字 μ 都唔會頂住圓邊）。唔同機字型闊窄唔同都按實測調整。 */
+	function fitFloatButtonText(btn) {
+		const label = btn.querySelector('.float-btn-label');
+		if (!label || !btn.clientWidth) return;
+		const targetW = btn.clientWidth * 0.767;
+		const targetH = btn.clientHeight * 0.733;
+		let size = 21;
+		for (let i = 0; i < 3; i++) {
+			btn.style.fontSize = size + 'px';
+			const rect = label.getBoundingClientRect();
+			if (!rect.width || !rect.height) return;
+			const scale = Math.min(targetW / rect.width, targetH / rect.height, 21 / size);
+			if (scale >= 0.99 && scale <= 1.01) break;
+			size = Math.max(9, Math.min(21, size * scale));
+		}
+		btn.style.fontSize = (Math.floor(size * 10) / 10) + 'px';
+	}
+
+	function fitAllFloatButtonText() {
+		document.querySelectorAll('.float-btn').forEach(fitFloatButtonText);
+	}
+
+	let floatBtnResizeTimer = null;
+	window.addEventListener('resize', () => {
+		clearTimeout(floatBtnResizeTimer);
+		floatBtnResizeTimer = setTimeout(fitAllFloatButtonText, 150);
+	});
+	if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAllFloatButtonText);
+
 	function updateFloatButtons() {
 		const floatButtons = document.getElementById('floatButtons');
 		floatButtons.innerHTML = '';
 		const topBtn = document.createElement('button');
 		topBtn.className = 'float-btn';
-		topBtn.innerHTML = '↑';
+		const topLabel = document.createElement('span');
+		topLabel.className = 'float-btn-label';
+		topLabel.textContent = '↑';
+		topBtn.appendChild(topLabel);
 		topBtn.title = '滾動到頁頂';
 		topBtn.onclick = scrollToTop;
 		floatButtons.appendChild(topBtn);
@@ -6127,7 +7484,10 @@ ${item2Name}
 				if (separator && separator.style.display !== 'none') {
 					const separatorBtn = document.createElement('button');
 					separatorBtn.className = 'float-btn scroll-to-separator';
-					separatorBtn.innerHTML = separatorLabels[index];
+					const labelSpan = document.createElement('span');
+					labelSpan.className = 'float-btn-label';
+					labelSpan.textContent = separatorLabels[index];
+					separatorBtn.appendChild(labelSpan);
 					separatorBtn.title = `滾動到該分隔線`;
 					separatorBtn.onclick = function() { scrollToSeparator(id); };
 					floatButtons.appendChild(separatorBtn);
@@ -6136,11 +7496,15 @@ ${item2Name}
 		}
 		const bottomBtn = document.createElement('button');
 		bottomBtn.className = 'float-btn';
-		bottomBtn.innerHTML = '↓';
+		const bottomLabel = document.createElement('span');
+		bottomLabel.className = 'float-btn-label';
+		bottomLabel.textContent = '↓';
+		bottomBtn.appendChild(bottomLabel);
 		bottomBtn.title = '滾動到頁底';
 		bottomBtn.onclick = scrollToBottom;
 		floatButtons.appendChild(bottomBtn);
 		floatButtons.style.display = floatButtons.children.length > 0 ? 'flex' : 'none';
+		fitAllFloatButtonText();
 	}
 
 	function ensureAllSeparators(container, separatorPositions) {
@@ -6444,7 +7808,7 @@ ${item2Name}
 			const link = getRandomValidLink(item);
 			currentVideoLinks[pos] = link;
 			loadVideo(`video${pos + 1}Container`, link, pos + 1);
-			document.getElementById(`option${pos + 1}Title`).textContent = item.name;
+			renderOptionTitle(document.getElementById(`option${pos + 1}Title`), item.name);
 			createMoodButtons();
 			if (statsVisible) updateItemStats();
 			updateFreezeButtons();
@@ -6475,7 +7839,7 @@ ${item2Name}
 			const link = getRandomValidLink(item);
 			currentVideoLinks[pos] = link;
 			loadVideo(`video${pos + 1}Container`, link, pos + 1);
-			document.getElementById(`option${pos + 1}Title`).textContent = item.name;
+			renderOptionTitle(document.getElementById(`option${pos + 1}Title`), item.name);
 			createMoodButtons();
 			if (statsVisible) updateItemStats();
 			updateFreezeButtons();
@@ -7008,8 +8372,10 @@ ${item2Name}
 						const chartContainer = rankingItem.querySelector('.score-chart-container');
 						if (chartContainer) {
 							rankingItem.classList.add('expanded');
-							expandedItemIds.push(item.itemId);
-							localStorage.setItem('expandedItemIds', JSON.stringify(expandedItemIds));
+							if (!expandedItemIds.includes(item.itemId)) {
+								expandedItemIds.push(item.itemId);
+								localStorage.setItem('expandedItemIds', JSON.stringify(expandedItemIds));
+							}
 							chartContainer.style.display = 'block';
 							renderScoreChart(item.itemId, chartContainer);
 							chartContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -7098,6 +8464,31 @@ ${item2Name}
 		}
 	}
 
+
+	/* 備份提醒：自上次匯出統計以來累積投票次數（跨所有遊戲） */
+	function getVotesSinceStatsExport() {
+		const n = parseInt(localStorage.getItem('votesSinceStatsExport'), 10);
+		return Number.isFinite(n) && n > 0 ? n : 0;
+	}
+	function setVotesSinceStatsExport(n) {
+		localStorage.setItem('votesSinceStatsExport', String(Math.max(0, n)));
+		updateBackupReminderDot();
+	}
+	function adjustVotesSinceStatsExport(delta) {
+		setVotesSinceStatsExport(getVotesSinceStatsExport() + delta);
+	}
+	function updateBackupReminderDot() {
+		const dot = document.getElementById('backupReminderDot');
+		const btn = document.getElementById('exportStatsBtn');
+		if (!dot) return;
+		const n = getVotesSinceStatsExport();
+		dot.className = 'backup-reminder-dot' + (n >= 100 ? ' red' : n >= 50 ? ' orange' : '');
+		dot.textContent = n >= 50 ? String(n) : '';
+		dot.style.display = n >= 50 ? 'flex' : 'none';
+		dot.title = `自上次匯出已累積 ${n} 票次`;
+		if (btn) btn.title = dot.title;
+	}
+
 	function exportSettings() {
 		const settingsData = { fileType: 'settings', data: {} };
 		Object.values(games).forEach(game => {
@@ -7127,6 +8518,7 @@ ${item2Name}
 			};
 		});
 		downloadFile(statsData, `統計${getFormattedDate()}.json`);
+		setVotesSinceStatsExport(0);
 	}
 
 	function downloadFile(data, filename) {
@@ -7141,105 +8533,156 @@ ${item2Name}
 	function importSettings(event) { importFile(event, 'settings'); }
 	function importStats(event) { importFile(event, 'stats'); }
 
+	let pendingImport = null;
+
+	function showImportPreview(title, bodyHtml, canConfirm) {
+		document.getElementById('importPreviewTitle').textContent = title;
+		document.getElementById('importPreviewBody').innerHTML = bodyHtml;
+		document.getElementById('importPreviewConfirmBtn').style.display = canConfirm ? '' : 'none';
+		document.getElementById('importPreviewCancelBtn').textContent = canConfirm ? '取消' : '關閉';
+		document.getElementById('importPreviewModal').classList.remove('hidden');
+	}
+	function closeImportPreview() {
+		pendingImport = null;
+		document.getElementById('importPreviewModal').classList.add('hidden');
+	}
+	function confirmImportPreview() {
+		if (!pendingImport) return;
+		const { importedData, type } = pendingImport;
+		closeImportPreview();
+		applyImport(importedData, type);
+	}
+	function showImportError(message) {
+		pendingImport = null;
+		showImportPreview('匯入預覽', `<p style="color: var(--danger);">${escapeHtml(message)}</p><p>檔案不會匯入，現有數據不變。</p>`, false);
+	}
+
 	function importFile(event, type) {
 		const file = event.target.files[0];
+		event.target.value = '';
 		if (!file) return;
 		const reader = new FileReader();
 		reader.onload = function(e) {
+			let importedData;
 			try {
-				const importedData = JSON.parse(e.target.result);
-				const fileType = importedData.fileType;
-				const dataToImport = importedData.data;
-				if (!fileType) {
-					alert('此檔案沒有類型標記，無法識別為設定或統計檔案！');
-					return;
+				importedData = JSON.parse(e.target.result);
+			} catch (error) {
+				console.error(error);
+				showImportError('匯入失敗：檔案格式錯誤或已損毀，無法讀取。');
+				return;
+			}
+			const fileType = importedData && importedData.fileType;
+			const dataToImport = importedData && importedData.data;
+			if (!fileType) { showImportError('此檔案沒有類型標記，無法識別為設定或統計檔案！'); return; }
+			if (type === 'settings' && fileType !== 'settings') { showImportError('此檔案不是設定檔案，請選擇匯出設定的檔案進行匯入！'); return; }
+			if (type === 'stats' && fileType !== 'stats') { showImportError('此檔案不是統計檔案，請選擇匯出統計的檔案進行匯入！'); return; }
+			if (!dataToImport || typeof dataToImport !== 'object' || Array.isArray(dataToImport)) {
+				showImportError('匯入失敗：檔案內容格式不正確。'); return;
+			}
+			const importedGames = Object.values(dataToImport);
+			for (const g of importedGames) {
+				if (!g || typeof g !== 'object' || g.id === undefined || !Array.isArray(g.items) ||
+					(fileType === 'stats' && g.votes !== undefined && !Array.isArray(g.votes))) {
+					showImportError('匯入失敗：檔案內容格式不正確（遊戲或項目資料缺失）。'); return;
 				}
-				if (type === 'settings' && fileType !== 'settings') {
-					alert('請選擇匯出設定的檔案進行匯入！');
-					return;
-				}
-				if (type === 'stats' && fileType !== 'stats') {
-					alert('請選擇匯出統計的檔案進行匯入！');
-					return;
-				}
-				if ((type === 'settings' && fileType !== 'settings') ||
-					(type === 'stats' && fileType !== 'stats')) return;
-				const isSettings = fileType === 'settings';
-				const message = isSettings ? '匯入設定將會覆蓋現有遊戲設定（但保留統計資料），確定要繼續嗎？' : '匯入統計將會覆蓋現有投票資料，確定要繼續嗎？';
-				if (confirm(message)) {
-					Object.values(dataToImport).forEach(importedGame => {
-						if (isSettings) {
-							if (games[importedGame.id]) {
-								const existingGame = games[importedGame.id];
-								importedGame.votes = existingGame.votes || [];
-								importedGame.items.forEach(item => {
-									const existingItem = existingGame.items.find(ei => ei.id === item.id);
-									if (existingItem) {
-										['score', 'votes', 'wins', 'losses'].forEach(prop =>
-											item[prop] = existingItem[prop] || (prop === 'score' ? 1500 : 0));
-										item.scoreHistory = existingItem.scoreHistory || [{ timestamp: Date.now(), score: 1500 }];
-										item.moods = item.moods || [];
-										item.frozen = item.frozen || false;
-									} else {
-										item.score = 1500;
-										item.votes = 0;
-										item.wins = 0;
-										item.losses = 0;
-										item.frozen = item.frozen || false;
-										item.scoreHistory = [{ timestamp: Date.now(), score: 1500 }];
-									}
-									if (!item.links) item.links = item.link ? [item.link] : [];
-									if (!item.invalidLinks) item.invalidLinks = [];
-									if (!item.moods) item.moods = [];
-									if (item.frozen === undefined) item.frozen = false;
-									if (!item.scoreHistory) item.scoreHistory = [{ timestamp: Date.now(), score: 1500 }];
-								});
-							} else {
-								importedGame.votes = [];
-								importedGame.items.forEach(item => {
-									item.score = 1500;
+			}
+			const isSettings = fileType === 'settings';
+			const rows = importedGames.map(g => {
+				const existing = games[g.id];
+				const voteText = isSettings ? '' : `，票數 ${Array.isArray(g.votes) ? g.votes.length : 0}`;
+				let effect;
+				if (existing && isSettings) effect = `會覆蓋現有遊戲「${escapeHtml(existing.name)}」的設定（項目與連結），保留其統計資料；同編號且有票的項目保留分數與票數，票次為 0 的項目及新項目由${existing.items && existing.items.filter(item => item.votes > 0).length >= 2 ? '現有有票項目 μ - σ' : ' 1500'} 分開始`;
+				else if (existing) effect = `會覆蓋現有遊戲「${escapeHtml(existing.name)}」的投票資料與同編號項目的分數、票數及歷史`;
+				else if (isSettings) effect = '現有遊戲中無此編號，會新增為新遊戲，項目由 1500 分開始';
+				else effect = '現有遊戲中無此編號，不會匯入此遊戲的統計';
+				return `<li><strong>${escapeHtml(g.name ?? '(無名稱)')}</strong>：項目 ${g.items.length} 個${voteText}<br><span style="color: var(--gray);">${effect}</span></li>`;
+			}).join('');
+			const summary = isSettings
+				? '匯入設定將會覆蓋同編號現有遊戲的設定（但保留統計資料），其他遊戲不受影響。'
+				: '匯入統計將會覆蓋同編號現有遊戲的投票資料，其他遊戲不受影響。';
+			pendingImport = { importedData, type };
+			showImportPreview(
+				isSettings ? '匯入預覽（設定檔案）' : '匯入預覽（統計檔案）',
+				`<p>檔案類型：${isSettings ? '設定' : '統計'}；共 ${importedGames.length} 個遊戲。覆蓋判斷以遊戲編號為準，同名但編號不同不會覆蓋。</p><ul style="margin: 10px 0; padding-left: 22px;">${rows}</ul><p>${summary}</p><p>確定要繼續嗎？</p>`,
+				true
+			);
+		};
+		reader.onerror = function() { showImportError('匯入失敗：無法讀取檔案。'); };
+		reader.readAsText(file);
+	}
+
+	function applyImport(importedData, type) {
+		const fileType = importedData.fileType;
+		const dataToImport = importedData.data;
+		const isSettings = fileType === 'settings';
+				Object.values(dataToImport).forEach(importedGame => {
+					if (isSettings) {
+						if (games[importedGame.id]) {
+							const existingGame = games[importedGame.id];
+							importedGame.votes = existingGame.votes || [];
+							const newItemScore = initialScoreForNewItems(existingGame.items);
+							importedGame.items.forEach(item => {
+								const existingItem = existingGame.items.find(ei => ei.id === item.id);
+								// 以票次判斷新項目：同編號但票次為 0（或無票次欄位）視為新項目，
+								// 分數設基準分（有票項目 μ - σ）；有票先保留分數與票數。
+								if (existingItem && existingItem.votes > 0) {
+									['score', 'votes', 'wins', 'losses'].forEach(prop =>
+										item[prop] = existingItem[prop] || (prop === 'score' ? 1500 : 0));
+									item.scoreHistory = existingItem.scoreHistory || [{ timestamp: Date.now(), score: 1500 }];
+									item.moods = item.moods || [];
+									item.frozen = item.frozen || false;
+								} else {
+									item.score = newItemScore;
 									item.votes = 0;
 									item.wins = 0;
 									item.losses = 0;
 									item.frozen = item.frozen || false;
-									if (!item.links) item.links = item.link ? [item.link] : [];
-									if (!item.invalidLinks) item.invalidLinks = [];
-									if (!item.moods) item.moods = [];
-									if (item.frozen === undefined) item.frozen = false;
-									if (!item.scoreHistory) item.scoreHistory = [{ timestamp: Date.now(), score: 1500 }];
-								});
-							}
-							games[importedGame.id] = importedGame;
+									item.scoreHistory = [{ timestamp: Date.now(), score: newItemScore }];
+								}
+								if (!item.links) item.links = item.link ? [item.link] : [];
+								if (!item.invalidLinks) item.invalidLinks = [];
+								if (!item.moods) item.moods = [];
+								if (item.frozen === undefined) item.frozen = false;
+								if (!item.scoreHistory) item.scoreHistory = [{ timestamp: Date.now(), score: 1500 }];
+							});
 						} else {
-							if (games[importedGame.id]) {
-								games[importedGame.id].votes = importedGame.votes || [];
-								importedGame.items.forEach(importedItem => {
-									const item = games[importedGame.id].items.find(i => i.id === importedItem.id);
-									if (item) {
-										['score', 'votes', 'wins', 'losses', 'scoreHistory'].forEach(prop =>
-											item[prop] = importedItem[prop] || (prop === 'score' ? 1500 : (prop === 'scoreHistory' ? [{ timestamp: Date.now(), score: 1500 }] : 0)));
-									}
-								});
-							}
+							importedGame.votes = [];
+							importedGame.items.forEach(item => {
+								item.score = 1500;
+								item.votes = 0;
+								item.wins = 0;
+								item.losses = 0;
+								item.frozen = item.frozen || false;
+								if (!item.links) item.links = item.link ? [item.link] : [];
+								if (!item.invalidLinks) item.invalidLinks = [];
+								if (!item.moods) item.moods = [];
+								if (item.frozen === undefined) item.frozen = false;
+								if (!item.scoreHistory) item.scoreHistory = [{ timestamp: Date.now(), score: 1500 }];
+							});
 						}
-					});
-					saveGames();
-					if (isSettings) {
-						updateGamesList();
-						updateGameSelect();
-						updateStatsGameSelect();
+						games[importedGame.id] = importedGame;
 					} else {
-						loadStats();
+						if (games[importedGame.id]) {
+							games[importedGame.id].votes = importedGame.votes || [];
+							importedGame.items.forEach(importedItem => {
+								const item = games[importedGame.id].items.find(i => i.id === importedItem.id);
+								if (item) {
+									['score', 'votes', 'wins', 'losses', 'scoreHistory'].forEach(prop =>
+										item[prop] = importedItem[prop] || (prop === 'score' ? 1500 : (prop === 'scoreHistory' ? [{ timestamp: Date.now(), score: 1500 }] : 0)));
+								}
+							});
+						}
 					}
-					alert(`${isSettings ? '設定' : '統計'}匯入成功！`);
+				});
+				saveGames();
+				if (isSettings) {
+					updateGamesList();
+					updateGameSelect();
+					updateStatsGameSelect();
+				} else {
+					loadStats();
 				}
-			} catch (error) {
-				console.error(error);
-				alert('匯入失敗：檔案格式錯誤或已損毀');
-			}
-		};
-		reader.readAsText(file);
-		event.target.value = '';
+				alert(`${isSettings ? '設定' : '統計'}匯入成功！`);
 	}
 
 	function clearAllInvalidLinks() {
@@ -7360,6 +8803,85 @@ ${item2Name}
 
 	// 仍保留 storage 事件（用於 platformFilters 等小 key 的跨頁籤同步）
 	window.addEventListener('storage', function(e) {
+		if (e.key === 'votesSinceStatsExport') updateBackupReminderDot();
+		if (e.key === 'selectedItemCountDefault') {
+			defaultModeItemCount = parseInt(e.newValue, 10) || 0;
+		}
+		if (e.key === 'selectedItemCountsByMode') {
+			try {
+				const saved = JSON.parse(e.newValue);
+				if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+					selectedItemCountsByMode = saved;
+				}
+			} catch (err) {}
+		}
+		if (e.key === 'selectedItemCountsFallback') {
+			try {
+				const saved = JSON.parse(e.newValue);
+				if (saved && typeof saved === 'object' && !Array.isArray(saved)) fallbackItemCountsByMode = saved;
+			} catch (err) {}
+		}
+		if (e.key === 'selectedItemCountsByGameMode') {
+			try {
+				const saved = JSON.parse(e.newValue);
+				if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+					selectedItemCountsByGameMode = saved;
+					/* 本頁正在輸入時不覆寫輸入框，避免打字被另一頁籤同步打斷 */
+					if (document.activeElement !== document.getElementById('itemCount')) {
+						applyModeItemCountToInput();
+					}
+				}
+			} catch (err) {}
+		}
+		if (e.key === 'votingFiltersByGame') {
+			try {
+				const saved = JSON.parse(e.newValue);
+				if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+					const map = {};
+					Object.entries(saved).forEach(([gameId, entry]) => {
+						if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+							map[gameId] = sanitizeVotingFilterEntry(entry);
+						}
+					});
+					votingFiltersByGame = map;
+					/* 本頁正在打關鍵字時不覆寫輸入框，避免同步打斷輸入 */
+					if (document.activeElement !== document.getElementById('keywordFilter')) {
+						applyVotingFiltersForCurrentGame();
+					}
+				}
+			} catch (err) {}
+		}
+		if (e.key === 'statsFiltersByGame') {
+			try {
+				const saved = JSON.parse(e.newValue);
+				if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+					const map = {};
+					Object.entries(saved).forEach(([gameId, entry]) => {
+						if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+							map[gameId] = sanitizeStatsFilterEntry(entry);
+						}
+					});
+					statsFiltersByGame = map;
+					/* 本頁正在打搜尋關鍵字時不覆寫輸入框，避免同步打斷輸入 */
+					if (document.activeElement !== document.getElementById('rankingSearch')) {
+						applyStatsFiltersForCurrentGame();
+						if (document.getElementById('stats').classList.contains('active')) loadStats();
+					}
+				}
+			} catch (err) {}
+		}
+		if (e.key === 'statsFiltersFallback') {
+			try {
+				const saved = JSON.parse(e.newValue);
+				if (saved && typeof saved === 'object' && !Array.isArray(saved)) statsFiltersFallback = sanitizeStatsFilterEntry(saved);
+			} catch (err) {}
+		}
+		if (e.key === 'votingFiltersFallback') {
+			try {
+				const saved = JSON.parse(e.newValue);
+				if (saved && typeof saved === 'object' && !Array.isArray(saved)) votingFiltersFallback = sanitizeVotingFilterEntry(saved);
+			} catch (err) {}
+		}
 		if (e.key === 'platformFilters') {
 			const savedPlatformFilters = localStorage.getItem('platformFilters');
 			if (savedPlatformFilters) {
@@ -7374,6 +8896,7 @@ ${item2Name}
 	 * ============================================================ */
 	document.addEventListener('DOMContentLoaded', async function() {
 		await initGames();
+		updateBackupReminderDot();
 		migrateOldData();
 		updateGamesList();
 		updateGameSelect();
@@ -7395,10 +8918,6 @@ ${item2Name}
 		}
 		updatePlatformFilterButtons();
 
-		const savedKeywordFilter = localStorage.getItem('keywordFilter');
-		if (savedKeywordFilter !== null) {
-			document.getElementById('keywordFilter').value = savedKeywordFilter;
-		}
 
 		const toggleStatsBtn = document.getElementById('toggleStatsButton');
 		if (statsVisible) toggleStatsBtn.classList.add('active');
@@ -7415,23 +8934,40 @@ ${item2Name}
 			selectedExtractMode = this.value;
 			localStorage.setItem('selectedExtractMode', selectedExtractMode);
 			updateItemCountState();
+			applyVotingFiltersForCurrentGame();
+			applyModeItemCountToInput();
 		});
 
 		document.getElementById('itemCount').addEventListener('input', function() {
-			selectedItemCount = parseInt(this.value) || 0;
-			localStorage.setItem('selectedItemCount', selectedItemCount);
+			/* 清空或打負號等中間狀態不覆寫保存值，切換遊戲／模式後仍可還原原數；
+			 * 要設 0 請直接輸入 0。 */
+			if (this.value.trim() === '') return;
+			const n = parseInt(this.value, 10);
+			if (!Number.isFinite(n)) return;
+			setModeItemCount(n, syncExtractModeFromDom(), currentItemCountGameId());
 		});
 
 		document.getElementById('itemFilter').addEventListener('keyup', filterItems);
 		document.getElementById('pageSize').addEventListener('change', changePageSize);
 		document.getElementById('statsGameSelect').addEventListener('change', loadStats);
-		document.getElementById('sortBy').addEventListener('change', loadStats);
+		// document.getElementById('sortBy').addEventListener('change', loadStats);
+		document.getElementById('sortBy').addEventListener('change', function() {
+			setSortStatus('pending');
+			saveStatsFiltersForCurrentGame();
+			loadStats();
+		});
 		document.getElementById('rankingSearch').addEventListener('keyup', searchRanking);
+		document.getElementById('rankingSearch').addEventListener('input', function() {
+			/* 打字即保存入當前遊戲（清空亦保存空），未失焦切換都唔會漏去其他遊戲；
+			 * 同時即時搜尋+高亮（中文輸入法 keyup 時機唔可靠，唔靠 keyup） */
+			saveStatsFiltersForCurrentGame();
+			searchRanking();
+		});
 		document.getElementById('importStatsFile').addEventListener('change', importStats);
 
 		document.getElementById('votingMoodLogic').addEventListener('change', function() {
 			votingMoodLogic = this.value;
-			localStorage.setItem('votingMoodLogic', votingMoodLogic);
+			saveVotingFiltersForCurrentGame();
 			updateItemCountMax();
 		});
 
@@ -7443,7 +8979,7 @@ ${item2Name}
 
 		document.getElementById('statsMoodLogic').addEventListener('change', function() {
 			statsMoodLogic = this.value;
-			localStorage.setItem('statsMoodLogic', statsMoodLogic);
+			saveStatsFiltersForCurrentGame();
 			loadStats();
 		});
 
@@ -7451,11 +8987,10 @@ ${item2Name}
 			document.getElementById('gameSelect').value = selectedGameId;
 			updateGameSettings();
 		}
-		if (selectedExtractMode) {
-			document.getElementById('extractMode').value = selectedExtractMode;
-			updateItemCountState();
-		}
-		if (selectedItemCount) document.getElementById('itemCount').value = selectedItemCount;
+		restoreExtractMode();
+		updateItemCountState();
+		applyVotingFiltersForCurrentGame();
+		applyModeItemCountToInput();
 
 		document.getElementById('itemCount').addEventListener('keydown', function(e) {
 			if (e.key === 'Enter') startGame();
@@ -7466,7 +9001,8 @@ ${item2Name}
 		});
 
 		document.getElementById('keywordFilter').addEventListener('input', function(e) {
-			localStorage.setItem('keywordFilter', e.target.value);
+			/* 打字即保存入當前遊戲（清空亦保存空），未失焦切換都唔會漏去其他遊戲 */
+			saveVotingFiltersForCurrentGame();
 			updateItemCountMax();
 		});
 
